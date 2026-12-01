@@ -1,6 +1,6 @@
 import { t, type TFunction } from "i18next";
 
-export type NoteContextMenuAction = "export" | "exportPDF" | "move" | "delete";
+export type NoteContextMenuAction = "pin" | "export" | "exportPDF" | "move" | "delete";
 
 export interface NoteContextMenuItem {
   action: NoteContextMenuAction;
@@ -8,8 +8,12 @@ export interface NoteContextMenuItem {
   tone?: "danger";
 }
 
-export function getNoteContextMenuItems(translate: TFunction = t): NoteContextMenuItem[] {
+export function getNoteContextMenuItems(
+  translate: TFunction = t,
+  pinned = false,
+): NoteContextMenuItem[] {
   return [
+    { action: "pin", label: pinned ? translate("noteMenu.unpin") : translate("noteMenu.pin") },
     {
       action: "export",
       label: translate("noteMenu.export", { defaultValue: "导出 Markdown" }),

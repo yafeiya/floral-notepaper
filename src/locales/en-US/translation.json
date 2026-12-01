@@ -161,6 +161,11 @@
     }
   },
   "noteMenu": {
+    "pin": "Pin to top",
+    "unpin": "Unpin",
+    "pinned": "Pinned",
+    "outline": "Outline",
+    "noHeadings": "This note has no headings",
     "delete": "Delete Note",
     "export": "Export Markdown",
     "exportPDF": "Export PDF",

@@ -755,6 +755,24 @@ impl NoteStore {
         Ok(metadata)
     }
 
+    pub fn search_note_bodies(&self, query: &str) -> Result<Vec<String>, AppError> {
+        let needle = query.trim().to_lowercase();
+        let mut matches = Vec::new();
+        if needle.is_empty() {
+            return Ok(matches);
+        }
+        for note in self.load_metadata()?.notes {
+            let path = self.note_path_in_category(&note.file_name, &note.category);
+            match fs::read_to_string(path) {
+                Ok(body) if body.to_lowercase().contains(&needle) => matches.push(note.id),
+                Ok(_) => {}
+                Err(err) if err.kind() == io::ErrorKind::NotFound => {}
+                Err(err) => return Err(err.into()),
+            }
+        }
+        Ok(matches)
+    }
+
     pub fn read_note(&self, id: &str) -> Result<Note, AppError> {
         self.ensure_storage()?;
         let metadata = self.find_metadata(id)?;
@@ -1822,6 +1840,24 @@ mod tests {
         write_json_atomic(&store.config_path(), &store.default_config())
             .expect("seed isolated test config");
         store
+    }
+
+    #[test]
+    fn finds_text_beyond_preview_in_categorized_notes() {
+        let store = test_store("body-search");
+        let note = store
+            .create_note(SaveNoteRequest {
+                title: "实验记录".into(),
+                content: format!("{}\n压缩态直读中实测的 GPU", "前文".repeat(8000)),
+                category: "研究".into(),
+            })
+            .unwrap();
+        assert!(!store.list_notes().unwrap()[0].preview.contains("缩态直读"));
+        assert_eq!(
+            store.search_note_bodies("缩态直读中实测的 gpu").unwrap(),
+            vec![note.id]
+        );
+        assert!(store.search_note_bodies("从未出现").unwrap().is_empty());
     }
 
     #[test]

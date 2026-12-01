@@ -20,6 +20,7 @@ import {
 } from "../features/importExport/api";
 import { printPreviewPdf } from "../features/importExport/printPreviewPdf";
 import { MarkdownPreviewLazy as MarkdownPreview } from "../features/markdown/MarkdownPreviewLazy";
+import { NoteOutline } from "../features/markdown/NoteOutline";
 import { showToast } from "./Toast";
 import {
   createScrollSyncMap,
@@ -64,6 +65,7 @@ import {
   getNote,
   listCategories,
   listNotes,
+  searchNoteBodies,
   moveNoteCategory,
   readExternalFile,
   renameCategory,
@@ -360,6 +362,31 @@ export function MainWindow({
     normalizeViewMode(initialConfig?.defaultViewMode ?? "split"),
   );
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [outlineOpen, setOutlineOpen] = useState(false);
+  const outlineRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!outlineOpen) return;
+    const outside = (event: PointerEvent) => {
+      if (!outlineRef.current?.contains(event.target as Node)) setOutlineOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOutlineOpen(false);
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [outlineOpen]);
+  const [listPins, setListPins] = useState<string[]>(() => {
+    try {
+      const value: unknown = JSON.parse(localStorage.getItem("floral.list-pins") ?? "[]");
+      return Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [];
+    } catch {
+      return [];
+    }
+  });
   const [content, setContent] = useState("");
   const [title, setTitle] = useState("");
   const [saveState, setSaveState] = useState<SaveState>("idle");
@@ -473,7 +500,10 @@ export function MainWindow({
     () => notes.find((note) => note.id === noteMenu?.noteId) ?? null,
     [noteMenu?.noteId, notes],
   );
-  const noteContextMenuItems = useMemo(() => getNoteContextMenuItems(t), [t]);
+  const noteContextMenuItems = getNoteContextMenuItems(
+    t,
+    !!noteMenuTarget && listPins.includes(noteMenuTarget.id),
+  );
   const saveStateLabel = useMemo<Record<SaveState, string>>(
     () => ({
       idle: t("main.statusBar.saveState.idle", { defaultValue: "未选择" }),
@@ -592,11 +622,62 @@ export function MainWindow({
     setAboutUpdateReminder((current) => dismissAboutUpdateReminderText(current));
   }, []);
 
-  const filteredNotes = useMemo(() => filterNotes(notes, searchQuery), [notes, searchQuery]);
+  const query = searchQuery.trim().toLowerCase();
+  const [bodyResults, setBodyResults] = useState<{ query: string; ids: Set<string> } | null>(null);
+  useEffect(() => {
+    if (!query) {
+      setBodyResults(null);
+      return;
+    }
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const [ids, externalIds] = await Promise.all([
+          searchNoteBodies(query),
+          Promise.all(
+            externalFiles.map(async (file) => {
+              const body = await readExternalFile(file.filePath).catch(() => "");
+              return body.toLowerCase().includes(query) ? file.id : "";
+            }),
+          ),
+        ]);
+        if (active) setBodyResults({ query, ids: new Set([...ids, ...externalIds]) });
+      } catch (error) {
+        if (active) {
+          setBodyResults({ query, ids: new Set() });
+          showToast(getErrorMessage(error));
+        }
+      }
+    }, 180);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [query, notes, externalFiles]);
+  const bodyHits = bodyResults?.query === query ? bodyResults.ids : null;
+  const liveHit = !!query && content.toLowerCase().includes(query);
+  const filteredNotes = useMemo(() => {
+    if (!query) return notes;
+    const metadataHits = new Set(filterNotes(notes, query).map((note) => note.id));
+    return notes.filter(
+      (note) =>
+        metadataHits.has(note.id) || (note.id === selectedId ? liveHit : bodyHits?.has(note.id)),
+    );
+  }, [notes, query, selectedId, liveHit, bodyHits]);
+  const visibleExternalFiles = externalFiles.filter(
+    (file) =>
+      !query ||
+      file.filePath.toLowerCase().includes(query) ||
+      (file.id === selectedId ? liveHit : bodyHits?.has(file.id)),
+  );
+  const pinnedNotes = useMemo(() => {
+    const byId = new Map(filteredNotes.map((note) => [note.id, note]));
+    return listPins.flatMap((id) => byId.get(id) ?? []);
+  }, [listPins, filteredNotes]);
 
   const categoryGroups = useMemo(
-    () => groupNotesByCategory(filteredNotes, categories),
-    [filteredNotes, categories],
+    () => groupNotesByCategory(filteredNotes, query ? [] : categories),
+    [filteredNotes, categories, query],
   );
 
   // 打字时输入框优先响应：预览渲染与字数/字节统计使用延迟值，
@@ -1552,6 +1633,20 @@ export function MainWindow({
     const note = noteMenuTarget;
     if (!note) return;
 
+    if (action === "pin") {
+      const next = listPins.includes(note.id)
+        ? listPins.filter((id) => id !== note.id)
+        : [note.id, ...listPins];
+      try {
+        localStorage.setItem("floral.list-pins", JSON.stringify(next));
+        setListPins(next);
+      } catch (error) {
+        showToast(getErrorMessage(error));
+      }
+      setNoteMenuClosing(true);
+      return;
+    }
+
     if (action === "export") {
       setNoteMenuClosing(true);
       void handleExportNote(note);
@@ -2294,9 +2389,9 @@ export function MainWindow({
                     count: filteredNotes.length,
                     defaultValue: "{{count}} 篇笔记",
                   })}
-                  {externalFiles.length > 0
+                  {visibleExternalFiles.length > 0
                     ? ` · ${t("common.externalFileCount", {
-                        count: externalFiles.length,
+                        count: visibleExternalFiles.length,
                         defaultValue: "{{count}} 个外部文件",
                       })}`
                     : ""}
@@ -2350,12 +2445,27 @@ export function MainWindow({
 
               <div className="flex-1 overflow-y-auto px-2 pb-2">
                 <div className="space-y-0.5">
-                  {externalFiles.length > 0 && (
+                  {pinnedNotes.length > 0 && (
+                    <section className="mb-2 px-2">
+                      <h2 className="px-1 py-1 text-[11px] text-bamboo">{t("noteMenu.pinned")}</h2>
+                      {pinnedNotes.map((note) => (
+                        <button
+                          key={note.id}
+                          className={`block w-full truncate rounded px-2 py-1 text-left text-[13px] hover:bg-paper-warm ${note.id === selectedId ? "bg-bamboo-mist text-bamboo" : "text-ink-soft"}`}
+                          onClick={() => void handleSelectNote(note.id)}
+                          onContextMenu={(event) => handleOpenNoteMenu(event, note.id)}
+                        >
+                          {getDisplayTitle(note, t)}
+                        </button>
+                      ))}
+                    </section>
+                  )}
+                  {visibleExternalFiles.length > 0 && (
                     <>
                       <div className="px-3 py-1.5 text-[10px] text-ink-ghost/50 font-mono tracking-wider uppercase">
                         {t("main.externalFiles.title", { defaultValue: "外部文件" })}
                       </div>
-                      {externalFiles.map((file) => {
+                      {visibleExternalFiles.map((file) => {
                         const isSelected = file.id === selectedId;
                         const isHovered = file.id === hoveredId;
 
@@ -2523,7 +2633,7 @@ export function MainWindow({
                       );
                     }
 
-                    const isCollapsed = collapsedCategories.has(group.category);
+                    const isCollapsed = !query && collapsedCategories.has(group.category);
 
                     return (
                       <div key={group.category} className="px-2 mb-0.5">
@@ -2707,13 +2817,16 @@ export function MainWindow({
                     );
                   })}
 
-                  {!isLoading && filteredNotes.length === 0 && externalFiles.length === 0 && (
-                    <div className="px-3 py-8 text-center text-[12px] text-ink-ghost leading-relaxed">
-                      {searchQuery
-                        ? t("main.search.noResults", { defaultValue: "没有匹配的笔记" })
-                        : t("main.search.empty", { defaultValue: "还没有笔记" })}
-                    </div>
-                  )}
+                  {!isLoading &&
+                    (!query || bodyHits) &&
+                    filteredNotes.length === 0 &&
+                    visibleExternalFiles.length === 0 && (
+                      <div className="px-3 py-8 text-center text-[12px] text-ink-ghost leading-relaxed">
+                        {searchQuery
+                          ? t("main.search.noResults", { defaultValue: "没有匹配的笔记" })
+                          : t("main.search.empty", { defaultValue: "还没有笔记" })}
+                      </div>
+                    )}
                 </div>
               </div>
             </div>
@@ -2907,10 +3020,29 @@ export function MainWindow({
                 )}
               </div>
 
+              <div ref={outlineRef} className="relative">
+                <button
+                  disabled={!selectedId}
+                  aria-expanded={outlineOpen}
+                  className={`rounded-lg px-2 py-1 text-xs hover:bg-bamboo-mist disabled:opacity-40 ${outlineOpen ? "text-bamboo bg-bamboo-mist" : "text-ink-soft"}`}
+                  onClick={() => {
+                    if (!outlineOpen && viewMode === "edit") setViewMode("preview");
+                    setOutlineOpen(!outlineOpen);
+                  }}
+                >
+                  {t("noteMenu.outline")}
+                </button>
+                {outlineOpen && selectedId && viewMode !== "edit" && (
+                  <NoteOutline key={selectedId + viewMode} preview={previewScrollRef} />
+                )}
+              </div>
               <SlidingButtonGroup
                 options={viewModeOptions}
                 value={viewMode}
-                onChange={setViewMode}
+                onChange={(mode) => {
+                  setOutlineOpen(false);
+                  setViewMode(mode);
+                }}
                 buttonClassName="px-3 py-1"
               />
             </div>

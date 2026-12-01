@@ -161,6 +161,11 @@
     }
   },
   "noteMenu": {
+    "pin": "置顶",
+    "unpin": "取消置顶",
+    "pinned": "已置顶",
+    "outline": "大纲",
+    "noHeadings": "当前笔记没有标题",
     "delete": "删除笔记",
     "export": "导出 Markdown",
     "exportPDF": "导出 PDF",

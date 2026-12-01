@@ -23,6 +23,14 @@ fn notes_list() -> Result<Vec<NoteMetadata>, AppError> {
 }
 
 #[tauri::command]
+async fn notes_search_bodies(query: String) -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || default_store()?.search_note_bodies(&query))
+        .await
+        .map_err(|err| err.to_string())?
+        .map_err(|err| err.message)
+}
+
+#[tauri::command]
 fn notes_get(id: String) -> Result<Note, AppError> {
     default_store()?.read_note(&id)
 }
@@ -496,6 +504,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             app_name,
             notes_list,
+            notes_search_bodies,
             notes_get,
             notes_create,
             notes_update,
