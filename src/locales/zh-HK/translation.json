@@ -181,6 +181,7 @@
     }
   },
   "noteMenu": {
+    "pin": "置頂",
     "delete": "刪除筆記",
     "export": "匯出 Markdown",
     "exportPDF": "匯出 PDF",

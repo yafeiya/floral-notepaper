@@ -101,10 +101,11 @@ import {
   formatShortDate,
   formatTime,
   getDisplayTitle,
-  groupNotesByCategory,
   metadataFromNote,
 } from "../features/notes/noteUtils";
 import type { CategoryGroup } from "../features/notes/noteUtils";
+import { placeItem, readSidebarOrder, sidebarGroups, type SidebarOrder } from "../features/notes/sidebarOrder";
+import { useSidebarDrag } from "../features/notes/useSidebarDrag";
 import {
   getNoteContextMenuItems,
   type NoteContextMenuAction,
@@ -411,6 +412,20 @@ export function MainWindow({
   );
   const [settingsConfig, setSettingsConfig] = useState<AppConfig | null>(initialConfig ?? null);
   const [savedDataDir, setSavedDataDir] = useState<string | null>(initialConfig?.dataDir ?? null);
+  const orderKey = "sidebar-order-v1:" + (savedDataDir ?? "");
+  const [orderRevision, setOrderRevision] = useState(0);
+  const order = useMemo(() => readSidebarOrder(orderKey), [orderKey, orderRevision]);
+  function updateOrder(change: (previous: SidebarOrder) => SidebarOrder) {
+    try {
+      const previous = readSidebarOrder(orderKey);
+      const next = change(previous);
+      if (next === previous) return;
+      localStorage.setItem(orderKey, JSON.stringify(next));
+      setOrderRevision(value => value + 1);
+    } catch (error) {
+      showToast(getErrorMessage(error));
+    }
+  }
   const [noteTransitionKey, setNoteTransitionKey] = useState(0);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [deleteExiting, setDeleteExiting] = useState(false);
@@ -711,10 +726,28 @@ export function MainWindow({
       (file.id === selectedId ? liveHit : bodyHits?.has(file.id)),
   );
 
-  const categoryGroups = useMemo(
-    () => groupNotesByCategory(filteredNotes, query ? [] : categories),
-    [filteredNotes, categories, query],
-  );
+  const fullGroups = useMemo(() => sidebarGroups(notes, categories, order), [notes, categories, order]);
+  const categoryGroups = useMemo(() => {
+    if (!query) return fullGroups;
+    const hits = new Set(filteredNotes.map(note => note.id));
+    return fullGroups.map(group => ({ ...group, notes: group.notes.filter(note => hits.has(note.id)) }))
+      .filter(group => group.notes.length);
+  }, [fullGroups, filteredNotes, query]);
+
+  const sidebarListRef = useSidebarDrag((source, target, after) => {
+    if (source.kind === "note" && target.kind === "folder") {
+      void handleMoveNote(source.id, target.id);
+      return;
+    }
+    updateOrder(previous => {
+      if (source.kind === "folder") {
+        const folders = fullGroups.map(g => g.category).filter(Boolean);
+        return { ...previous, folders: placeItem(previous.folders, folders, source.id, target.id, after) };
+      }
+      const siblings = fullGroups.find(g => g.category === source.group)?.notes.map(n => n.id) ?? [];
+      return { ...previous, notes: placeItem(previous.notes, siblings, source.id, target.id, after) };
+    });
+  });
 
   // 打字时输入框优先响应：预览渲染与字数/字节统计使用延迟值，
   // 连续输入期间 React 会自动合并这些重计算，停顿时再追上
@@ -1726,6 +1759,8 @@ export function MainWindow({
     setDeleteConfirm(false);
     try {
       await deleteNote(noteId);
+      updateOrder(previous => previous.notes.includes(noteId) || previous.atRoot.includes(noteId)
+        ? { ...previous, notes: previous.notes.filter(id => id !== noteId), atRoot: previous.atRoot.filter(id => id !== noteId) } : previous);
       const remaining = await refreshNotes();
       if (noteId === selectedId && remaining[0]) {
         await loadNote(remaining[0].id);
@@ -1806,6 +1841,17 @@ export function MainWindow({
     const note = noteMenuTarget;
     if (!note) return;
 
+    if (action === "pin") {
+      setNoteMenuClosing(true);
+      const siblings = fullGroups.find(g => !g.category)?.notes.map(n => n.id) ?? [];
+      updateOrder(previous => ({
+        ...previous,
+        atRoot: note.category && !previous.atRoot.includes(note.id) ? [...previous.atRoot, note.id] : previous.atRoot,
+        notes: placeItem(previous.notes, siblings, note.id),
+      }));
+      return;
+    }
+
     if (action === "export" || action === "exportDocx") {
       setNoteMenuClosing(true);
       void handleExportNote(note, action === "exportDocx" ? "docx" : "markdown");
@@ -1829,6 +1875,8 @@ export function MainWindow({
     setNoteMenuClosing(true);
     try {
       await moveNoteCategory(noteId, targetCategory);
+      updateOrder(previous => previous.atRoot.includes(noteId)
+        ? { ...previous, atRoot: previous.atRoot.filter(id => id !== noteId) } : previous);
       await refreshNotes();
     } catch (error) {
       showToast(getErrorMessage(error));
@@ -1860,6 +1908,8 @@ export function MainWindow({
 
     try {
       await renameCategory(oldName, newName);
+      updateOrder(previous => previous.folders.includes(oldName)
+        ? { ...previous, folders: previous.folders.map(name => name === oldName ? newName : name) } : previous);
       await refreshNotes();
       setRenamingCategory(null);
       setRenameCategoryValue("");
@@ -1871,6 +1921,8 @@ export function MainWindow({
   const handleDeleteCategory = async (name: string) => {
     try {
       await deleteCategory(name);
+      updateOrder(previous => previous.folders.includes(name)
+        ? { ...previous, folders: previous.folders.filter(folder => folder !== name) } : previous);
       await refreshNotes();
       if (activeCategory === name) {
         setActiveCategory("");
@@ -2669,7 +2721,7 @@ export function MainWindow({
                 </div>
               )}
 
-              <div className="flex-1 overflow-y-auto px-2 pb-2">
+              <div ref={sidebarListRef} className="flex-1 overflow-y-auto px-2 pb-2">
                 <div className="space-y-0.5">
                   {visibleExternalFiles.length > 0 && (
                     <>
@@ -2795,6 +2847,9 @@ export function MainWindow({
                             return (
                               <div
                                 key={note.id}
+                                data-sidebar-kind="note"
+                                data-sidebar-id={note.id}
+                                data-sidebar-group=""
                                 draggable
                                 onDragStart={(e) => {
                                   e.dataTransfer.setData("text/plain", note.id);
@@ -2858,6 +2913,8 @@ export function MainWindow({
                     return (
                       <div key={group.category} className="px-2 mb-0.5">
                         <div
+                          data-sidebar-kind="folder"
+                          data-sidebar-id={group.category}
                           className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg group/cat cursor-pointer select-none transition-all duration-200 ${
                             dragOverCategory === group.category
                               ? "bg-bamboo/15 border border-bamboo/40 ring-1 ring-bamboo/20"
@@ -2973,6 +3030,9 @@ export function MainWindow({
                                 return (
                                   <div
                                     key={note.id}
+                                    data-sidebar-kind="note"
+                                    data-sidebar-id={note.id}
+                                    data-sidebar-group={group.category}
                                     draggable
                                     onDragStart={(e) => {
                                       e.dataTransfer.setData("text/plain", note.id);

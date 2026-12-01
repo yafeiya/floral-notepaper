@@ -181,6 +181,7 @@
     }
   },
   "noteMenu": {
+    "pin": "Move to top",
     "delete": "Delete Note",
     "export": "Export Markdown",
     "exportPDF": "Export PDF",
