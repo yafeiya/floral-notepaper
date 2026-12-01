@@ -737,6 +737,8 @@ input::placeholder {
   #pdf-print-root .katex-display {
     overflow: visible !important;
   }
+}
+
 /* ── Markdown 高亮（==text== 与 <mark>） ── */
 .markdown-highlight,
 .markdown-selectable mark {
