@@ -4,6 +4,7 @@ import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import remarkBreaks from "remark-breaks";
+import remarkBlankLines from "./remarkBlankLines";
 import remarkAlerts from "./remarkAlerts";
 
 export const remarkPlugins: PluggableList = [
@@ -11,6 +12,7 @@ export const remarkPlugins: PluggableList = [
   remarkMath,
   remarkAlerts,
   remarkBreaks,
+  remarkBlankLines,
 ];
 
 const sanitizeSchema = {
