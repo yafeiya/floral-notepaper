@@ -3,9 +3,10 @@ import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
+import remarkBreaks from "remark-breaks";
 import remarkAlerts from "./remarkAlerts";
 
-export const remarkPlugins = [remarkGfm, remarkMath, remarkAlerts];
+export const remarkPlugins: PluggableList = [[remarkGfm, { singleTilde: false }], remarkMath, remarkAlerts, remarkBreaks];
 
 const sanitizeSchema = {
   ...defaultSchema,
