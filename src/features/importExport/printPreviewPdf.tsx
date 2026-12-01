@@ -21,16 +21,37 @@ async function waitForImages(host: HTMLElement): Promise<void> {
             return;
           }
           const done = () => {
+            window.clearTimeout(timeout);
             image.removeEventListener("load", done);
             image.removeEventListener("error", done);
             resolve();
           };
           image.addEventListener("load", done, { once: true });
           image.addEventListener("error", done, { once: true });
-          window.setTimeout(done, 15000);
+          const timeout = window.setTimeout(done, 15000);
         }),
     ),
   );
+}
+
+export function waitForDiagrams(host: HTMLElement): Promise<void> {
+  const pending = () => host.querySelector("[data-mermaid-pending]");
+  if (!pending()) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const observer = new MutationObserver(() => {
+      if (pending()) return;
+      window.clearTimeout(timeout);
+      observer.disconnect();
+      resolve();
+    });
+    observer.observe(host, {
+      attributes: true, attributeFilter: ["data-mermaid-pending"], childList: true, subtree: true,
+    });
+    const timeout = window.setTimeout(() => {
+      observer.disconnect();
+      reject(new Error("Mermaid rendering timed out"));
+    }, 60000);
+  });
 }
 
 function fitDisplayMathToPage(host: HTMLElement): void {
@@ -67,8 +88,8 @@ export async function printPreviewPdf(path: string, options: PrintPreviewOptions
         />,
       );
     });
+    await Promise.all([waitForImages(host), waitForDiagrams(host)]);
     await document.fonts.ready;
-    await waitForImages(host);
     fitDisplayMathToPage(host);
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     await invoke("webview_export_pdf", { path, pageSize: options.pageSize });

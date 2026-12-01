@@ -1,6 +1,6 @@
 import { t, type TFunction } from "i18next";
 
-export type NoteContextMenuAction = "export" | "exportPDF" | "move" | "delete";
+export type NoteContextMenuAction = "export" | "exportPDF" | "exportDocx" | "move" | "delete";
 
 export interface NoteContextMenuItem {
   action: NoteContextMenuAction;
@@ -17,6 +17,10 @@ export function getNoteContextMenuItems(translate: TFunction = t): NoteContextMe
     {
       action: "exportPDF",
       label: translate("noteMenu.exportPDF", { defaultValue: "导出 PDF" }),
+    },
+    {
+      action: "exportDocx",
+      label: translate("noteMenu.exportDocx", { defaultValue: "导出 DOCX" }),
     },
     {
       action: "move",

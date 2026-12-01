@@ -71,6 +71,7 @@ export function classifyMarkdownLink(href: string | undefined): MarkdownLinkTarg
   if (!href) return null;
   if (HTTP_URL_RE.test(href)) return { kind: "url" };
   if (href.startsWith("#")) return { kind: "anchor", id: safeDecode(href.slice(1)) };
+  if (/^[A-Za-z]:[\\/]/.test(href)) return { kind: "file", ...parsePathWithAnchor(href) };
   if (SCHEME_RE.test(href)) {
     if (href.toLowerCase().startsWith(FILE_URL_PREFIX)) {
       return { kind: "file", ...parseFileUrl(href) };
@@ -100,27 +101,28 @@ export function isSamePath(left: string, right: string): boolean {
 export function parentDirectory(path: string): string {
   const normalized = normalizeSeparators(path);
   const slashIndex = normalized.lastIndexOf("/");
-  return slashIndex >= 0 ? normalized.slice(0, slashIndex) : "";
+  if (slashIndex === 0) return "/";
+  return slashIndex > 0 ? normalized.slice(0, slashIndex) : "";
 }
 
 // 以 baseDir 为基准词法解析相对路径（. / ..），保留盘符与 UNC 前缀的语义；
 // .. 不会回退到盘符/UNC 主机之前
 export function joinLinkPath(baseDir: string, relative: string): string {
-  const normalizedBase = normalizeSeparators(baseDir).replace(/\/+$/, "");
-  const isUnc = normalizedBase.startsWith("//");
-  const body = isUnc ? normalizedBase.slice(2) : normalizedBase;
-  const parts = body.split("/").filter((part) => part.length > 0);
+  const normalizedBase = normalizeSeparators(baseDir);
+  const prefix = normalizedBase.startsWith("//") ? "//" : normalizedBase.startsWith("/") ? "/" : "";
+  const parts = normalizedBase.split("/").filter(Boolean);
+  const rootDepth = prefix === "//" ? 2 : /^[A-Za-z]:$/.test(parts[0] ?? "") ? 1 : 0;
 
   for (const segment of normalizeSeparators(relative).split("/")) {
     if (!segment || segment === ".") continue;
     if (segment === "..") {
-      if (parts.length > 1) parts.pop();
+      if (parts.length > rootDepth) parts.pop();
       continue;
     }
     parts.push(segment);
   }
 
-  return `${isUnc ? "//" : ""}${parts.join("/")}`;
+  return prefix + parts.join("/");
 }
 
 interface TitledNote {

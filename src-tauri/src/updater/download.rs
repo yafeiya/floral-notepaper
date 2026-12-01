@@ -1350,20 +1350,20 @@ mod tests {
         let service = UpdateDownloadService::with_insecure_localhost();
         let cancel_flag = Arc::new(AtomicBool::new(false));
         let cancel_handle = Arc::clone(&cancel_flag);
-        let expected_final_path = plan.final_path.clone();
-
-        let result = thread::spawn(move || service.download_with_plan(&plan, cancel_flag, |_| {}));
-        thread::sleep(Duration::from_millis(60));
-        cancel_handle.store(true, Ordering::Relaxed);
-
-        let error = result
-            .join()
-            .expect("download thread should join")
+        let error = service
+            .download_with_plan(&plan, cancel_flag, |progress| {
+                if progress.downloaded_bytes > 0 {
+                    cancel_handle.store(true, Ordering::Relaxed);
+                }
+            })
             .expect_err("cancel should fail");
 
-        done_rx.recv().expect("server finished");
+        done_rx
+            .recv_timeout(Duration::from_secs(5))
+            .expect("server finished");
         assert_eq!(error.code, "updateDownloadCancelled");
-        assert!(!expected_final_path.exists());
+        assert!(!plan.final_path.exists());
+        assert!(!plan.part_path.exists());
     }
 
     #[test]

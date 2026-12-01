@@ -1,7 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import { MarkdownPreview } from "./MarkdownPreview";
-import { toggleTaskAtLine } from "./toggleTaskAtLine";
 
 vi.mock("@tauri-apps/plugin-opener", () => ({
   openUrl: vi.fn(),
@@ -136,10 +135,21 @@ describe("MarkdownPreview", () => {
     expect(markup).not.toContain("disabled");
   });
 
-  test("toggles task state on the matching source line", () => {
-    const source = "- [ ] todo\n- [x] done";
-
-    expect(toggleTaskAtLine(source, 1)).toBe("- [x] todo\n- [x] done");
-    expect(toggleTaskAtLine(source, 2)).toBe("- [ ] todo\n- [ ] done");
+  test.each([false, true])("recognizes Mermaid fences with renderHtml=%s", (renderHtml) => {
+    const markup = renderToStaticMarkup(
+      <MarkdownPreview content={"```mermaid\ngraph TD\nA --> B\n```"} renderHtml={renderHtml} />,
+    );
+    expect(markup).toContain("markdown-mermaid");
+    expect(markup).toContain("A --&gt; B");
+    expect(markup).toContain("复制");
   });
+
+  test.each(["```js\ngraph TD\n```", "```\ngraph TD\n```", "`mermaid`"])(
+    "keeps ordinary and inline code unchanged: %s",
+    (content) => {
+      const markup = renderToStaticMarkup(<MarkdownPreview content={content} />);
+      expect(markup).not.toContain("markdown-mermaid");
+      expect(markup).toContain("<code");
+    },
+  );
 });

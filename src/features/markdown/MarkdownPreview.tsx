@@ -27,6 +27,7 @@ import {
   type PreviewStructure,
 } from "./outline";
 import { classifyMarkdownLink, type FileLinkTarget } from "./linkTarget";
+import { MermaidBlock } from "./MermaidBlock";
 
 function CodeBlock({
   children,
@@ -46,13 +47,17 @@ function CodeBlock({
 
   return (
     <div {...sourceLocationAttributes(node)} className="markdown-code-block my-3 relative group">
-      <pre
-        className={`markdown-code-scroll m-0 px-4 rounded bg-paper-warm/80 overflow-x-auto ${
-          language ? "pt-8 pb-3" : "py-3"
-        }`}
-      >
-        {children}
-      </pre>
+      {language?.toLowerCase() === "mermaid" ? (
+        <MermaidBlock source={extractText(children)}>{children}</MermaidBlock>
+      ) : (
+        <pre
+          className={`markdown-code-scroll m-0 px-4 rounded bg-paper-warm/80 overflow-x-auto ${
+            language ? "pt-8 pb-3" : "py-3"
+          }`}
+        >
+          {children}
+        </pre>
+      )}
       {language && (
         <span className="absolute top-2 left-3 text-[10px] font-mono text-ink-faint/70 uppercase tracking-wider select-none">
           {language}
@@ -88,6 +93,7 @@ interface MarkdownPreviewProps {
   renderHtml?: boolean;
   imageBaseDir?: string;
   eagerImages?: boolean;
+  showOutline?: boolean;
   onContentChange?: (content: string) => void;
   onStructureChange?: (structure: PreviewStructure) => void;
   // 点击指向本地文件的链接（相对/绝对路径、file:// URL）时回调，由宿主决定如何打开
@@ -105,8 +111,8 @@ const rehypeHtmlWithLocations = [...htmlPlugins, ...rehypePluginsWithLocations];
 
 // react-markdown 默认会把白名单之外协议的 URL 清空，file:// 需要保留给链接跳转；
 // 其余协议仍走默认转换（javascript: 等危险协议继续被清空）
-const markdownUrlTransform = (value: string) =>
-  /^file:\/\//i.test(value) ? value : defaultUrlTransform(value);
+const markdownUrlTransform = (value: string, key: string) =>
+  key === "href" && /^(?:file:\/\/|[a-z]:[\\/])/i.test(value) ? value : defaultUrlTransform(value);
 
 function AlertIcon({ type }: { type: string }) {
   switch (type) {
@@ -329,6 +335,7 @@ export function MarkdownPreview({
   renderHtml = false,
   imageBaseDir,
   eagerImages = false,
+  showOutline = false,
   onContentChange,
   onStructureChange,
   onOpenFileLink,
@@ -348,6 +355,29 @@ export function MarkdownPreview({
       ? rehypePluginsWithHtml
       : rehypePluginsDefault;
 
+  const contentRef = previewRef;
+  const [headings, setHeadings] = useState<
+    Array<{ element: HTMLElement; title: string; level: number }>
+  >([]);
+
+  useEffect(() => {
+    if (!showOutline) {
+      setHeadings([]);
+      return;
+    }
+    setHeadings(
+      Array.from(contentRef.current?.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6") ?? [])
+        .map((element) => ({
+          element,
+          title: element.textContent?.trim() || element.querySelector("img")?.alt || "",
+          level: Number(element.tagName.slice(1)),
+        }))
+        .filter((heading) => heading.title),
+    );
+  }, [content, renderHtml, showOutline]);
+
+  const outlineTitle = t("markdown.outline", { defaultValue: "大纲" });
+  const baseLevel = Math.min(...headings.map((heading) => heading.level), 6);
   const components = useMemo<Components>(
     () => ({
       ...staticComponents,
@@ -400,24 +430,57 @@ export function MarkdownPreview({
           : undefined
       }
     >
-      <div
-        ref={previewRef}
-        className="font-body markdown-selectable"
-        style={{ fontSize: `${fontSize}px` }}
-      >
-        {content.trim() ? (
-          <Markdown
-            remarkPlugins={remarkPlugins}
-            rehypePlugins={rehypePlugins}
-            urlTransform={markdownUrlTransform}
-            components={components}
-          >
-            {content}
-          </Markdown>
-        ) : (
-          <p className="text-ink-ghost leading-[1.9]">
-            {t("markdown.emptyHint", { defaultValue: "预览区会显示当前笔记内容" })}
-          </p>
+      <div className={showOutline ? "markdown-preview-layout" : undefined}>
+        <div
+          ref={contentRef}
+          className="font-body markdown-selectable min-w-0 flex-1"
+          style={{ fontSize: `${fontSize}px` }}
+        >
+          {content.trim() ? (
+            <Markdown
+              remarkPlugins={remarkPlugins}
+              rehypePlugins={rehypePlugins}
+              urlTransform={markdownUrlTransform}
+              components={components}
+            >
+              {content}
+            </Markdown>
+          ) : (
+            <p className="text-ink-ghost leading-[1.9]">
+              {t("markdown.emptyHint", { defaultValue: "预览区会显示当前笔记内容" })}
+            </p>
+          )}
+        </div>
+        {showOutline && (
+          <details className="markdown-preview-outline" open>
+            <summary className="cursor-pointer text-ink-faint text-xs font-medium">
+              {outlineTitle}
+            </summary>
+            <nav aria-label={outlineTitle} className="markdown-outline-items">
+              {headings.length ? (
+                <ul>
+                  {headings.map(({ element, title, level }, index) => (
+                    <li key={index}>
+                      <button
+                        type="button"
+                        title={title}
+                        style={{ paddingInlineStart: `${8 + (level - baseLevel) * 12}px` }}
+                        onClick={() =>
+                          element.scrollIntoView({ behavior: "smooth", block: "start" })
+                        }
+                      >
+                        {title}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="py-2 text-xs text-ink-ghost">
+                  {t("markdown.outlineEmpty", { defaultValue: "暂无标题" })}
+                </p>
+              )}
+            </nav>
+          </details>
         )}
       </div>
     </TaskListContext.Provider>

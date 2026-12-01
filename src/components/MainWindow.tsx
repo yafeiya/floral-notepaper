@@ -15,6 +15,7 @@ import { useTranslation } from "react-i18next";
 import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
+  exportDocxNote,
   exportMarkdownNote,
   exportMarkdownPDF,
   importMarkdownNote,
@@ -1662,7 +1663,7 @@ export function MainWindow({
         );
         return;
       }
-      await saveCurrentNote();
+      if (!(await saveCurrentNote())) return;
       await loadExternalFile(targetPath);
       if (anchor) scrollPreviewToAnchor(anchor);
     },
@@ -1687,6 +1688,11 @@ export function MainWindow({
           return;
         }
 
+        if (isAbsolutePath(target.path)) {
+          await openLinkedTextFile(target.path, target.anchor);
+          return;
+        }
+
         const matched = findNoteByLinkTitle(
           notesRef.current,
           target.path,
@@ -1694,16 +1700,10 @@ export function MainWindow({
         );
         if (matched) {
           if (matched.id !== selectedIdRef.current) {
-            await saveCurrentNote();
+            if (!(await saveCurrentNote())) return;
             await loadNote(matched.id);
           }
           if (target.anchor) scrollPreviewToAnchor(target.anchor);
-          return;
-        }
-
-        // 内部笔记里写的绝对路径按外部文件打开
-        if (isAbsolutePath(target.path)) {
-          await openLinkedTextFile(target.path, target.anchor);
           return;
         }
 
@@ -1750,17 +1750,22 @@ export function MainWindow({
     });
   };
 
-  const handleExportNote = async (note: NoteMetadata) => {
+  const handleExportNote = async (note: NoteMetadata, format: "markdown" | "docx" = "markdown") => {
     try {
       if (note.id === selectedId) {
         const saved = await saveCurrentNote();
         if (!saved) return;
       }
 
-      await exportMarkdownNote({
+      const exportNote = {
         id: note.id,
         title: note.id === selectedId ? title : note.title,
-      });
+      };
+      if (format === "docx") {
+        await exportDocxNote(exportNote, imageBaseDir ?? undefined);
+      } else {
+        await exportMarkdownNote(exportNote);
+      }
     } catch (error) {
       showToast(getErrorMessage(error));
     }
@@ -1801,9 +1806,9 @@ export function MainWindow({
     const note = noteMenuTarget;
     if (!note) return;
 
-    if (action === "export") {
+    if (action === "export" || action === "exportDocx") {
       setNoteMenuClosing(true);
-      void handleExportNote(note);
+      void handleExportNote(note, action === "exportDocx" ? "docx" : "markdown");
       return;
     } else if (action === "exportPDF") {
       setNoteMenuClosing(true);
@@ -3448,6 +3453,7 @@ export function MainWindow({
                         renderHtml={settingsConfig?.renderHtmlMarkdown ?? false}
                         imageBaseDir={imageBaseDir ?? undefined}
                         onStructureChange={receivePreviewStructure}
+                        showOutline={viewMode === "preview" && !outlineOpen}
                         onOpenFileLink={handleOpenFileLink}
                       />
                     )}

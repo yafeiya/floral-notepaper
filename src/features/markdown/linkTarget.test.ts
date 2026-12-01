@@ -67,6 +67,9 @@ describe("classifyMarkdownLink", () => {
   });
 
   test("parses file urls for windows drives, unix paths and unc shares", () => {
+    expect(classifyMarkdownLink("D:/docs/a.md#sec")).toEqual({
+      kind: "file", path: "D:/docs/a.md", anchor: "sec",
+    });
     expect(classifyMarkdownLink("file:///D:/docs/a.md")).toEqual({
       kind: "file",
       path: "D:/docs/a.md",
@@ -137,9 +140,11 @@ describe("joinLinkPath", () => {
     expect(joinLinkPath("D:\\docs\\notes", "..\\a.md")).toBe("D:/docs/a.md");
   });
 
-  test("never pops past the drive root or unc host", () => {
+  test("preserves filesystem roots when traversing parents", () => {
     expect(joinLinkPath("D:/docs", "../../../../a.md")).toBe("D:/a.md");
-    expect(joinLinkPath("//server/share", "../../a.md")).toBe("//server/a.md");
+    expect(joinLinkPath("//server/share", "../../a.md")).toBe("//server/share/a.md");
+    expect(joinLinkPath("/home/docs", "../a.md")).toBe("/home/a.md");
+    expect(joinLinkPath(parentDirectory("/a.md"), "b.md")).toBe("/b.md");
   });
 
   test("keeps the unc prefix when the base is a unc path", () => {
