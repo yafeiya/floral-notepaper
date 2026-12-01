@@ -15,6 +15,7 @@ export const remarkPlugins: PluggableList = [
 
 const sanitizeSchema = {
   ...defaultSchema,
+  protocols: { ...defaultSchema.protocols, href: [...(defaultSchema.protocols?.href ?? []), "file"] },
   tagNames: [...(defaultSchema.tagNames ?? []), "mark", "center", "font", "u", "abbr"],
   attributes: {
     ...defaultSchema.attributes,

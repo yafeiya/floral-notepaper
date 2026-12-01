@@ -9,7 +9,7 @@ import {
 } from "react";
 import type { InputHTMLAttributes } from "react";
 import { useTranslation } from "react-i18next";
-import Markdown from "react-markdown";
+import Markdown, { defaultUrlTransform } from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import rehypeSlug from "rehype-slug";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -26,6 +26,7 @@ import {
   sourceLocationAttributes,
   type PreviewStructure,
 } from "./outline";
+import { classifyMarkdownLink, type FileLinkTarget } from "./linkTarget";
 
 function CodeBlock({
   children,
@@ -89,6 +90,8 @@ interface MarkdownPreviewProps {
   eagerImages?: boolean;
   onContentChange?: (content: string) => void;
   onStructureChange?: (structure: PreviewStructure) => void;
+  // 点击指向本地文件的链接（相对/绝对路径、file:// URL）时回调，由宿主决定如何打开
+  onOpenFileLink?: (target: FileLinkTarget) => void;
 }
 
 const TaskListContext = createContext<((offset: number, checked: boolean) => void) | undefined>(
@@ -99,6 +102,11 @@ const rehypePluginsDefault = [rehypeHighlight, rehypeKatex, rehypeSlug, rehypeTa
 const rehypePluginsWithHtml = [...htmlPlugins, ...rehypePluginsDefault];
 const rehypePluginsWithLocations = [rehypeSourceLocations, ...rehypePluginsDefault];
 const rehypeHtmlWithLocations = [...htmlPlugins, ...rehypePluginsWithLocations];
+
+// react-markdown 默认会把白名单之外协议的 URL 清空，file:// 需要保留给链接跳转；
+// 其余协议仍走默认转换（javascript: 等危险协议继续被清空）
+const markdownUrlTransform = (value: string) =>
+  /^file:\/\//i.test(value) ? value : defaultUrlTransform(value);
 
 function AlertIcon({ type }: { type: string }) {
   switch (type) {
@@ -275,24 +283,6 @@ const staticComponents: Components = {
       </CodeBlock>
     );
   },
-  a: ({ href, children }) => (
-    <a
-      href={href}
-      onClick={(e) => {
-        e.preventDefault();
-        if (!href) return;
-        if (/^https?:\/\//i.test(href)) {
-          openUrl(href);
-        } else if (href.startsWith("#")) {
-          const id = decodeURIComponent(href.slice(1));
-          document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-        }
-      }}
-      className="text-bamboo hover:text-bamboo-light underline underline-offset-2 cursor-pointer"
-    >
-      {children}
-    </a>
-  ),
   table: ({ children }) => (
     <div className="my-3 overflow-x-auto">
       <table className="w-full text-[0.93em] border-collapse border border-paper-deep/50">
@@ -341,6 +331,7 @@ export function MarkdownPreview({
   eagerImages = false,
   onContentChange,
   onStructureChange,
+  onOpenFileLink,
 }: MarkdownPreviewProps) {
   const { t } = useTranslation();
   const previewRef = useRef<HTMLDivElement>(null);
@@ -360,6 +351,27 @@ export function MarkdownPreview({
   const components = useMemo<Components>(
     () => ({
       ...staticComponents,
+      a: ({ href, children }) => (
+        <a
+          href={href}
+          onClick={(e) => {
+            e.preventDefault();
+            if (typeof href !== "string") return;
+            const target = classifyMarkdownLink(href);
+            if (!target) return;
+            if (target.kind === "url") {
+              openUrl(href);
+            } else if (target.kind === "anchor") {
+              document.getElementById(target.id)?.scrollIntoView({ behavior: "smooth" });
+            } else if (target.kind === "file") {
+              onOpenFileLink?.(target);
+            }
+          }}
+          className="text-bamboo hover:text-bamboo-light underline underline-offset-2 cursor-pointer"
+        >
+          {children}
+        </a>
+      ),
       img: ({ src, alt, ...props }) => {
         const resolvedSrc = resolveMarkdownImageSrc(src, imageBaseDir, convertFileSrc);
         return (
@@ -373,7 +385,7 @@ export function MarkdownPreview({
         );
       },
     }),
-    [imageBaseDir, eagerImages],
+    [imageBaseDir, eagerImages, onOpenFileLink],
   );
   return (
     <TaskListContext.Provider
@@ -397,6 +409,7 @@ export function MarkdownPreview({
           <Markdown
             remarkPlugins={remarkPlugins}
             rehypePlugins={rehypePlugins}
+            urlTransform={markdownUrlTransform}
             components={components}
           >
             {content}
