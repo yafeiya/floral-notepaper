@@ -1,36 +1,32 @@
 [简体中文](README.md) | [繁體中文](README_zh-HK.md) | **English**
 
-<!-- markdownlint-disable -->
+<img src="src-tauri/icons/icon.png" width="80" alt="">
 
-<div align="center">
+# Floral Notepaper · yafeiya edition
 
-<img src="./src-tauri/icons/icon.png" width="120" alt="Floral Notepaper Icon">
+Floral Notepaper is a local Markdown notebook built with Tauri 2, React and Rust. Achilng started the original project. This fork is maintained by yafeiya and integrates contributions from the upstream community. [Upstream project](https://github.com/Achilng/floral-notepaper)
 
-# Floral Notepaper
+**[Download the Windows x64 installer](https://github.com/yafeiya/floral-notepaper/releases/latest)** · [All releases](https://github.com/yafeiya/floral-notepaper/releases)
 
-A lightweight, elegant, and modern sticky note app for your desktop<br>
-Built with Tauri 2 + React
+## Changes from upstream main
 
-[Report an Issue](https://github.com/Achilng/floral-notepaper/issues) · [Changelog](https://github.com/Achilng/floral-notepaper/releases) <br>
-[Quick Start](#quick-start) · [FAQ](https://github.com/Achilng/floral-notepaper/wiki) · [Building from Source](#building-from-source)
+This table compares upstream [`8b624e0`](https://github.com/Achilng/floral-notepaper/commit/8b624e0b1dc38ea66d0fcea83fd4e3117d63d8c3) with the application built from [`82dcaad`](https://github.com/yafeiya/floral-notepaper/commit/82dcaad). PR links credit the corresponding community contributions. [Full diff](https://github.com/yafeiya/floral-notepaper/compare/8b624e0b1dc38ea66d0fcea83fd4e3117d63d8c3...82dcaadc287ff64ef090f972f9f02929f0463aa7)
 
-[![Version](https://img.shields.io/github/v/release/Achilng/floral-notepaper)](https://github.com/Achilng/floral-notepaper/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-![Stars](https://img.shields.io/github/stars/Achilng/floral-notepaper?color=ffcb47&labelColor=black)</br>
-![React 19](https://img.shields.io/badge/React-19-blue?logo=react)
-![Tauri v2](https://img.shields.io/badge/Tauri-v2-%2324C8D8?logo=tauri)
-![Rust Edition 2021](https://img.shields.io/badge/Rust-2021-%23000000?logo=rust)<br>
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/Achilng/floral-notepaper)
+| Feature | How it works |
+| --- | --- |
+| Sidebar order | Hold for about 0.3 seconds to reorder folders or notes within a group. **Move to top** places a note directly below the folders. You can drag it down again. The order is saved per library on this device.  |
+| Full-text search | Search note bodies and see matches in result snippets. In the active note, click **Next** or press Enter to visit each occurrence and wrap back to the first.  |
+| PDF export and bookmarks | Export a PDF from the note menu. On Windows, WebView2 prints the rendered preview, including math, images and Mermaid diagrams. Headings become nested PDF bookmarks. Paper size, font and font size are configurable. [#341](https://github.com/Achilng/floral-notepaper/pull/341) |
+| Word export and Mermaid | Export DOCX with headings, lists, tables, links and embedded images and diagrams. Math and raw HTML are exported as source text. Mermaid fences render in the preview. [#415](https://github.com/Achilng/floral-notepaper/pull/415) |
+| Document outline | Navigate by heading in edit, split and preview modes. The outline marks the current section, supports collapsing and resizing, and remembers position across views. [#430](https://github.com/Achilng/floral-notepaper/pull/430) [#415](https://github.com/Achilng/floral-notepaper/pull/415) |
+| Markdown formatting | Preserve line breaks and blank lines. Highlight text with `==text==` or the toolbar. Numeric ranges such as `3~5` keep their single tilde. [#385](https://github.com/Achilng/floral-notepaper/pull/385) [#408](https://github.com/Achilng/floral-notepaper/pull/408) [#349](https://github.com/Achilng/floral-notepaper/pull/349) |
+| Local links | Follow links to local Markdown or text files and to notes by title. Edits are saved before switching. [#417](https://github.com/Achilng/floral-notepaper/pull/417) |
+| Font shortcuts | Use Ctrl or Command with plus or minus to zoom text. The main editor and the pad/tile surface have separate settings. [#326](https://github.com/Achilng/floral-notepaper/pull/326) |
+| Tiles and pads | Display Markdown images in tiles, switch window layers (above, normal or below), and restore selected tiles and their positions at startup. [#387](https://github.com/Achilng/floral-notepaper/pull/387) [#423](https://github.com/Achilng/floral-notepaper/pull/423) |
 
-</div>
+## Installation and updates
 
-<!-- markdownlint-restore -->
-
----
-
-## Why Floral Notepaper
-
-Most note-taking or sticky note apps out there are either bloated and steep to learn, or dated and long abandoned. Floral Notepaper was built to be different — quick to summon, light to use, and a pleasure to look at.
+Download the asset ending in `x64-setup.exe`. The application reports version `1.2.0`. Its built-in updater checks upstream by default. Download updates to this edition from this fork’s Releases page. [Releases](https://github.com/yafeiya/floral-notepaper/releases)
 
 ## Features
 
@@ -55,81 +51,10 @@ Most note-taking or sticky note apps out there are either bloated and steep to l
 - Capture a quick thought or burst of inspiration
 - Keep a to-do list right on your desktop
 
-## Quick Start
+## Build from source
 
-### Download
+[Build guide](Docs/CONTRIBUTING_en-US.md)
 
-#### Via MirrorChyan
+## Credits and license
 
-> [!TIP]
-> If you have trouble accessing GitHub or experience slow downloads, try downloading Floral Notepaper via MirrorChyan.<br>
-> Downloading via MirrorChyan also helps support the developer — see the [MirrorChyan website](https://mirrorchyan.com/) for details.
-
-| Platform | Arch                    | Download                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| -------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Windows  | x64                     | [![Windows x64 Setup](https://img.shields.io/badge/Setup-x64-blue?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiB2aWV3Qm94PSIwIDAgNTEyIDUxMiI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgyNDJ2MjQySDB6TTI3MCAwaDI0MnYyNDJIMjcwek0wIDI3MGgyNDJ2MjQySDB6TTI3MCAyNzBoMjQydjI0MkgyNzB6Ii8%2BPC9zdmc%2B)](https://mirrorchyan.com/zh/projects?rid=floral&os=windows&arch=x64&channel=stable)           |
-| Windows  | AArch64                 | [![Windows AArch64 Setup](https://img.shields.io/badge/Setup-AArch64-blue?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiB2aWV3Qm94PSIwIDAgNTEyIDUxMiI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgyNDJ2MjQySDB6TTI3MCAwaDI0MnYyNDJIMjcwek0wIDI3MGgyNDJ2MjQySDB6TTI3MCAyNzBoMjQydjI0MkgyNzB6Ii8%2BPC9zdmc%2B)](https://mirrorchyan.com/zh/projects?rid=floral&os=windows&arch=arm64&channel=stable) |
-| macOS    | AArch64 (Apple Silicon) | [![macOS Apple Silicon](https://img.shields.io/badge/DMG-Apple%20Silicon-%23000000.svg?logo=apple)](https://mirrorchyan.com/zh/projects?rid=floral&os=macos&channel=stable&arch=arm64)                                                                                                                                                                                                                                                                                       |
-| macOS    | x64 (Intel)             | [![macOS Intel](https://img.shields.io/badge/DMG-Intel%20X64-%2300A9E0.svg?logo=apple)](https://mirrorchyan.com/zh/projects?rid=floral&os=macos&channel=stable&arch=x64)                                                                                                                                                                                                                                                                                                     |
-
-#### Via GitHub
-
-Head over to the [Releases page](https://github.com/Achilng/floral-notepaper/releases/latest) to download.
-
-##### Download Reference
-
-| Platform | Arch                    | Type                    | Filename                                 |
-| -------- | ----------------------- | ----------------------- | ---------------------------------------- |
-| Windows  | x64                     | Installer (Recommended) | floral-notepaper_x.y.z_x64-setup.exe     |
-| Windows  | x64                     | Portable                | floral-notepaper_x.y.z.exe               |
-| Windows  | x64                     | MSIX Package            | floral-notepaper_x.y.z_x64.msix          |
-| Windows  | AArch64                 | Installer (Recommended) | floral-notepaper_x.y.z_aarch64-setup.exe |
-| Windows  | AArch64                 | MSIX Package            | floral-notepaper_x.y.z_aarch64.msix      |
-| macOS    | AArch64 (Apple Silicon) | DMG                     | floral-notepaper_x.y.z_aarch64.dmg       |
-| macOS    | x64 (Intel)             | DMG                     | floral-notepaper_x.y.z_x64.dmg           |
-
-#### Via Microsoft Store
-
-Download Floral Notepaper from the [Microsoft Store](https://apps.microsoft.com/detail/9NRCC0ZSG81R)
-
-> Note: MSIX installs (from the Microsoft Store or sideloaded .msix files) do not support in-app updates. Get the latest version from the Microsoft Store or GitHub Releases.
-
-<!-- markdownlint-disable -->
-
-<a href="https://apps.microsoft.com/detail/9NRCC0ZSG81R?referrer=appbadge&mode=full" target="_blank"  rel="noopener noreferrer">
-	<img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200"/>
-</a>
-
-<!-- markdownlint-restore -->
-
-#### macOS Installation Guidance
-
-If you encounter installation issues, please refer to:
-
-- Wiki: [macOS Installation Guidance](https://github.com/Achilng/floral-notepaper/wiki/macOS-%E5%AE%89%E8%A3%85%E6%8C%87%E5%BC%95-%7C-macOS-Installation-Guidance)
-- Or video (Bilibili): [Mac云课堂 - Installing software on Mac means learning to wrestle with Apple](https://www.bilibili.com/video/BV1tg411t7hN)
-
-### Building from Source
-
-Please refer to [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Star History
-
-[![Star History Chart](https://star-history.dera.page/svg?repos=Achilng/floral-notepaper&type=Date&legend=top-left)](https://star-history.dera.page/#Achilng/floral-notepaper&Date)
-
-## 🌟 Contributors
-
-[![contrib.rocks](https://contrib.rocks/image?repo=Achilng/floral-notepaper&max=1000)](https://contrib.rocks/image?repo=Achilng/floral-notepaper&max=1000)
-
-## Sponsors
-
-<!-- markdownlint-disable -->
-
-| <img src="https://signpath.org/assets/favicon.png" alt="SignPath Logo" width=50> | Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org/) |
-| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-
-<!-- markdownlint-restore -->
-
-## License
-
-[MIT](LICENSE)
+The original project and its contributors retain their attribution under the MIT license. [Upstream contributors](https://github.com/Achilng/floral-notepaper/graphs/contributors) · [MIT](LICENSE)
