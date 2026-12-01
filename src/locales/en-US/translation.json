@@ -122,6 +122,8 @@
       "noResults": "No matching notes"
     },
     "sidebar": {
+      "matchCount": "This note: {{current}} / {{total}}",
+      "nextMatch": "Next match",
       "clearSearch": "Clear search",
       "importMarkdown": "Import Markdown",
       "newNote": "New Note",

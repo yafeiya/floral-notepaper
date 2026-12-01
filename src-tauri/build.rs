@@ -9,7 +9,9 @@ fn main() {
     println!("cargo:rustc-env=TAURI_CONF_VERSION={version}");
     println!("cargo:rerun-if-changed=tauri.conf.json");
 
-    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows")
+        && std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("gnu")
+    {
         link_test_manifest();
     }
 

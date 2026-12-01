@@ -122,6 +122,8 @@
       "noResults": "沒有符合的筆記"
     },
     "sidebar": {
+      "matchCount": "本篇 {{current}} / {{total}}",
+      "nextMatch": "下一個",
       "clearSearch": "清除搜尋",
       "importMarkdown": "匯入 Markdown",
       "newNote": "新增筆記",

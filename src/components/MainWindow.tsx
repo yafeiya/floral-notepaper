@@ -20,6 +20,7 @@ import {
   importMarkdownNote,
 } from "../features/importExport/api";
 import { printPreviewPdf } from "../features/importExport/printPreviewPdf";
+import { SearchMatches, highlightText, literalHits } from "../features/notes/SearchMatches";
 import { MarkdownPreviewPane } from "../features/markdown/MarkdownPreviewPane";
 import { MarkdownOutline } from "../features/markdown/MarkdownOutline";
 import { useMarkdownNavigation } from "../features/markdown/useMarkdownNavigation";
@@ -614,7 +615,12 @@ export function MainWindow({
   }, []);
 
   const query = searchQuery.trim().toLowerCase();
-  const [bodyResults, setBodyResults] = useState<{ query: string; ids: Set<string> } | null>(null);
+  const nextMatchButton = useRef<HTMLButtonElement>(null);
+  const [bodyResults, setBodyResults] = useState<{
+    query: string;
+    ids: Set<string>;
+    snippets: Record<string, string>;
+  } | null>(null);
   useEffect(() => {
     if (!query) {
       setBodyResults(null);
@@ -623,19 +629,29 @@ export function MainWindow({
     let active = true;
     const timer = setTimeout(async () => {
       try {
-        const [ids, externalIds] = await Promise.all([
+        const [snippets, externalSnippets] = await Promise.all([
           searchNoteBodies(query),
           Promise.all(
             externalFiles.map(async (file) => {
               const body = await readExternalFile(file.filePath).catch(() => "");
-              return body.toLowerCase().includes(query) ? file.id : "";
+              const start = body.toLowerCase().indexOf(query);
+              return start < 0
+                ? []
+                : [[file.id, body.slice(Math.max(0, start - 18), start + query.length + 48)]];
             }),
           ),
         ]);
-        if (active) setBodyResults({ query, ids: new Set([...ids, ...externalIds]) });
+        if (active) {
+          const all = { ...snippets, ...Object.fromEntries(externalSnippets.flat()) };
+          setBodyResults({
+            query,
+            snippets: all,
+            ids: new Set(Object.keys(all)),
+          });
+        }
       } catch (error) {
         if (active) {
-          setBodyResults({ query, ids: new Set() });
+          setBodyResults({ query, ids: new Set(), snippets: {} });
           showToast(getErrorMessage(error));
         }
       }
@@ -647,6 +663,24 @@ export function MainWindow({
   }, [query, notes, externalFiles]);
   const bodyHits = bodyResults?.query === query ? bodyResults.ids : null;
   const liveHit = !!query && content.toLowerCase().includes(query);
+  const liveSnippet = useMemo(() => {
+    if (!liveHit) return "";
+    const first = literalHits(content, query)[0];
+    return first ? content.slice(Math.max(0, first.start - 18), first.end + 48) : "";
+  }, [query, content, liveHit]);
+  const resultPreview = (note: NoteMetadata) => {
+    const snippet =
+      note.id === selectedId
+        ? liveSnippet
+        : bodyResults?.query === query
+          ? bodyResults.snippets[note.id]
+          : "";
+    const value =
+      snippet ||
+      (query && note.fileName.toLowerCase().includes(query) ? note.fileName : note.preview) ||
+      t("common.blankNote", { defaultValue: "空白笔记" });
+    return query ? highlightText(value, query) : value;
+  };
   const filteredNotes = useMemo(() => {
     if (!query) return notes;
     const metadataHits = new Set(filterNotes(notes, query).map((note) => note.id));
@@ -1622,7 +1656,6 @@ export function MainWindow({
     const note = noteMenuTarget;
     if (!note) return;
 
-
     if (action === "export") {
       setNoteMenuClosing(true);
       void handleExportNote(note);
@@ -2343,6 +2376,10 @@ export function MainWindow({
                     type="text"
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" && !event.nativeEvent.isComposing)
+                        nextMatchButton.current?.click();
+                    }}
                     placeholder={t("main.sidebar.searchPlaceholder", { defaultValue: "搜索笔记…" })}
                     className="flex-1 text-[12px] font-body text-ink placeholder:text-ink-ghost/60 bg-transparent"
                   />
@@ -2368,6 +2405,19 @@ export function MainWindow({
                 </div>
               </div>
 
+              {query && selectedId && (
+                <div className="px-3 pb-2">
+                  <SearchMatches
+                    key={JSON.stringify([query, selectedId, viewMode])}
+                    query={query}
+                    content={content}
+                    editorMode={viewMode === "edit"}
+                    editor={contentRef}
+                    preview={previewScrollRef}
+                    nextButton={nextMatchButton}
+                  />
+                </div>
+              )}
               <div className="px-3 pb-2 shrink-0 space-y-1">
                 <button
                   onClick={handleNewNote}
@@ -2520,7 +2570,7 @@ export function MainWindow({
                                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                                   <polyline points="14 2 14 8 20 8" />
                                 </svg>
-                                {file.title}
+                                {query ? highlightText(file.title, query) : file.title}
                               </span>
                               <button
                                 onClick={(e) => {
@@ -2548,7 +2598,15 @@ export function MainWindow({
                             </div>
 
                             <p className="text-[11px] text-ink-ghost leading-relaxed line-clamp-2 group-hover:text-ink-faint transition-colors pl-[18px]">
-                              {file.filePath}
+                              {query
+                                ? highlightText(
+                                    (file.id === selectedId
+                                      ? liveSnippet
+                                      : bodyResults?.query === query &&
+                                        bodyResults.snippets[file.id]) || file.filePath,
+                                    query,
+                                  )
+                                : file.filePath}
                             </p>
                           </button>
                         );
@@ -2615,15 +2673,16 @@ export function MainWindow({
                                       isSelected ? "text-bamboo" : "text-ink-soft"
                                     }`}
                                   >
-                                    {getDisplayTitle(note, t)}
+                                    {query
+                                      ? highlightText(getDisplayTitle(note, t), query)
+                                      : getDisplayTitle(note, t)}
                                   </span>
                                   <span className="text-[10px] text-ink-ghost font-mono tabular-nums shrink-0">
                                     {formatShortDate(note.updatedAt)}
                                   </span>
                                 </div>
                                 <p className="text-[11px] text-ink-ghost leading-relaxed line-clamp-2 group-hover:text-ink-faint transition-colors">
-                                  {note.preview ||
-                                    t("common.blankNote", { defaultValue: "空白笔记" })}
+                                  {resultPreview(note)}
                                 </p>
                                 <div className="flex items-center gap-2 mt-1">
                                   <span className="text-[10px] text-ink-ghost/60 font-mono tabular-nums">
@@ -2794,7 +2853,9 @@ export function MainWindow({
                                           isSelected ? "text-bamboo" : "text-ink-soft"
                                         }`}
                                       >
-                                        {getDisplayTitle(note, t)}
+                                        {query
+                                          ? highlightText(getDisplayTitle(note, t), query)
+                                          : getDisplayTitle(note, t)}
                                       </span>
                                       <span className="text-[10px] text-ink-ghost font-mono tabular-nums shrink-0">
                                         {formatShortDate(note.updatedAt)}
@@ -2802,8 +2863,7 @@ export function MainWindow({
                                     </div>
 
                                     <p className="text-[11px] text-ink-ghost leading-relaxed line-clamp-2 group-hover:text-ink-faint transition-colors">
-                                      {note.preview ||
-                                        t("common.blankNote", { defaultValue: "空白笔记" })}
+                                      {resultPreview(note)}
                                     </p>
 
                                     <div className="flex items-center gap-2 mt-1">

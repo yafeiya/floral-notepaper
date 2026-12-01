@@ -751,6 +751,10 @@ input::placeholder {
 }
 
 /* ── GFM Alerts ── */
+.search-snippet-hit { background-color: #ffe18a; color: #242018; }
+::highlight(note-search) { background-color: #ffe18a; color: #242018; }
+::highlight(note-search-current) { background-color: #ff9c52; color: #20170d; }
+
 .markdown-alert {
   margin: 0.75rem 0;
   padding: 0.75rem 1rem;

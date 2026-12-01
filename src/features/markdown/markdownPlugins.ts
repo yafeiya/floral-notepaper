@@ -6,7 +6,12 @@ import remarkMath from "remark-math";
 import remarkBreaks from "remark-breaks";
 import remarkAlerts from "./remarkAlerts";
 
-export const remarkPlugins: PluggableList = [[remarkGfm, { singleTilde: false }], remarkMath, remarkAlerts, remarkBreaks];
+export const remarkPlugins: PluggableList = [
+  [remarkGfm, { singleTilde: false }],
+  remarkMath,
+  remarkAlerts,
+  remarkBreaks,
+];
 
 const sanitizeSchema = {
   ...defaultSchema,

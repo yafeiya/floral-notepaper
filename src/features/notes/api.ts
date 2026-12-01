@@ -27,7 +27,7 @@ export function listNotes(): Promise<NoteMetadata[]> {
   return invoke("notes_list");
 }
 
-export function searchNoteBodies(query: string): Promise<string[]> {
+export function searchNoteBodies(query: string): Promise<Record<string, string>> {
   return invoke("notes_search_bodies", { query });
 }
 

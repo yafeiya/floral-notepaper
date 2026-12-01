@@ -23,7 +23,7 @@ fn notes_list() -> Result<Vec<NoteMetadata>, AppError> {
 }
 
 #[tauri::command]
-async fn notes_search_bodies(query: String) -> Result<Vec<String>, String> {
+async fn notes_search_bodies(query: String) -> Result<HashMap<String, String>, String> {
     tauri::async_runtime::spawn_blocking(move || default_store()?.search_note_bodies(&query))
         .await
         .map_err(|err| err.to_string())?

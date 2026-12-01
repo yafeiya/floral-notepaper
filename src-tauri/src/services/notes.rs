@@ -760,17 +760,34 @@ impl NoteStore {
         Ok(metadata)
     }
 
-    pub fn search_note_bodies(&self, query: &str) -> Result<Vec<String>, AppError> {
+    pub fn search_note_bodies(&self, query: &str) -> Result<HashMap<String, String>, AppError> {
         let needle = query.trim().to_lowercase();
-        let mut matches = Vec::new();
+        let mut matches = HashMap::new();
         if needle.is_empty() {
             return Ok(matches);
         }
+        let pattern = regex::RegexBuilder::new(&regex::escape(&needle))
+            .case_insensitive(true)
+            .build()
+            .map_err(|err| AppError::new("search", err.to_string()))?;
         for note in self.load_metadata()?.notes {
             let path = self.note_path_in_category(&note.file_name, &note.category);
             match fs::read_to_string(path) {
-                Ok(body) if body.to_lowercase().contains(&needle) => matches.push(note.id),
-                Ok(_) => {}
+                Ok(body) => {
+                    if let Some(hit) = pattern.find(&body) {
+                        let start = body[..hit.start()]
+                            .char_indices()
+                            .rev()
+                            .nth(17)
+                            .map_or(0, |(i, _)| i);
+                        let end = hit.end()
+                            + body[hit.end()..]
+                                .char_indices()
+                                .nth(48)
+                                .map_or(body.len() - hit.end(), |(i, _)| i);
+                        matches.insert(note.id, body[start..end].to_owned());
+                    }
+                }
                 Err(err) if err.kind() == io::ErrorKind::NotFound => {}
                 Err(err) => return Err(err.into()),
             }
@@ -1860,10 +1877,9 @@ mod tests {
             })
             .unwrap();
         assert!(!store.list_notes().unwrap()[0].preview.contains("缩态直读"));
-        assert_eq!(
-            store.search_note_bodies("缩态直读中实测的 gpu").unwrap(),
-            vec![note.id]
-        );
+        let hits = store.search_note_bodies("缩态直读中实测的 gpu").unwrap();
+        assert!(hits[&note.id].contains("缩态直读中实测的 GPU"));
+        assert!(hits[&note.id].chars().count() < 100);
         assert!(store.search_note_bodies("从未出现").unwrap().is_empty());
     }
 

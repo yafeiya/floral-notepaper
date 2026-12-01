@@ -122,6 +122,8 @@
       "noResults": "没有匹配的笔记"
     },
     "sidebar": {
+      "matchCount": "本篇 {{current}} / {{total}}",
+      "nextMatch": "下一个",
       "clearSearch": "清空搜索",
       "importMarkdown": "导入 Markdown",
       "newNote": "新建笔记",
