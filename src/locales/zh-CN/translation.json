@@ -181,6 +181,7 @@
     }
   },
   "imageFolder": {
+    "width": "图片宽度",
     "label": "图片文件夹",
     "choose": "选择此文档的图片文件夹…",
     "reset": "恢复默认",

@@ -1,9 +1,3 @@
-interface ParsedBlock {
-  text: string;
-  startLine: number; // inclusive
-  endLine: number; // exclusive
-}
-
 export interface ScrollSyncMap {
   source: number[];
   target: number[];
@@ -39,115 +33,6 @@ const MARKER_MEASURE_YIELD_INTERVAL = 64;
 
 function yieldToPendingWork(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
-}
-
-function isStandaloneLinkReferenceDefinition(line: string): boolean {
-  return /^\s{0,3}\[[^\]]+]:\s*\S/.test(line);
-}
-
-/** Parse markdown into non-empty logical blocks with line boundaries. */
-function parseBlocks(text: string): ParsedBlock[] {
-  const lines = text.split("\n");
-  const blocks: ParsedBlock[] = [];
-  let i = 0;
-
-  const push = (start: number, end: number) => {
-    blocks.push({ text: lines.slice(start, end).join("\n"), startLine: start, endLine: end });
-  };
-
-  while (i < lines.length) {
-    if (lines[i].trim() === "") {
-      i++;
-      continue;
-    }
-
-    const line = lines[i];
-    const trimmed = line.trim();
-
-    // 链接引用定义在预览中会变成不可见的 definition 节点，需跳过。
-    if (isStandaloneLinkReferenceDefinition(line)) {
-      i++;
-      continue;
-    }
-
-    // Fenced code block
-    const fenceMatch = trimmed.match(/^(```|~~~)/);
-    if (fenceMatch) {
-      const fence = fenceMatch[1];
-      const start = i;
-      i++;
-      while (i < lines.length && !lines[i].trim().startsWith(fence)) i++;
-      if (i < lines.length) i++;
-      push(start, i);
-      continue;
-    }
-
-    // Display math block
-    if (trimmed === "$$") {
-      const start = i;
-      i++;
-      while (i < lines.length && lines[i].trim() !== "$$") i++;
-      if (i < lines.length) i++;
-      push(start, i);
-      continue;
-    }
-
-    // Heading / HR
-    if (/^#{1,6}\s/.test(line) || /^(-{3,}|\*{3,}|_{3,})\s*$/.test(trimmed)) {
-      push(i, i + 1);
-      i++;
-      continue;
-    }
-
-    // Blockquote
-    if (line.startsWith(">")) {
-      const start = i;
-      while (i < lines.length && lines[i].startsWith(">")) i++;
-      push(start, i);
-      continue;
-    }
-
-    // Table
-    if (/^\s*\|/.test(line)) {
-      const start = i;
-      while (i < lines.length && /^\s*\|/.test(lines[i])) i++;
-      push(start, i);
-      continue;
-    }
-
-    // List
-    if (/^(\s*[-*+]\s|\s*\d+[.)]\s)/.test(line)) {
-      const start = i;
-      while (i < lines.length) {
-        const l = lines[i];
-        if (l.trim() === "") {
-          const next = i + 1;
-          if (next < lines.length && /^(\s*[-*+]\s|\s*\d+[.)]\s)/.test(lines[next])) {
-            i++;
-            continue;
-          }
-          break;
-        }
-        if (/^(#{1,6}\s|```|~~~|>)/.test(l) || l.trim() === "$$") break;
-        i++;
-      }
-      push(start, i);
-      continue;
-    }
-
-    // Paragraph
-    const start = i;
-    while (i < lines.length && lines[i].trim() !== "") {
-      const l = lines[i];
-      if (/^(#{1,6}\s|```|~~~|>)/.test(l)) break;
-      if (l.trim() === "$$") break;
-      if (/^(-{3,}|\*{3,}|_{3,})\s*$/.test(l.trim())) break;
-      i++;
-    }
-    if (i > start) push(start, i);
-  }
-
-  return blocks;
 }
 
 function createTextareaMirror(sourceTextarea: HTMLTextAreaElement) {
@@ -254,34 +139,25 @@ export function restoreEditorPosition(textarea: HTMLTextAreaElement, offset: num
 export async function measureBlockOffsets(
   content: string,
   sourceTextarea: HTMLTextAreaElement,
+  positions: readonly number[],
   signal?: AbortSignal,
 ): Promise<number[]> {
-  const blocks = parseBlocks(content);
-  if (blocks.length === 0) return [];
-
-  const { measure, paddingTop } = createTextareaMirror(sourceTextarea);
+  if (!positions.length || signal?.aborted) return [];
+  const { measure, paddingTop } = createPreciseTextareaMirror(sourceTextarea);
   const markers: HTMLElement[] = [];
-  const markerLines = new Map<number, number>();
-  blocks.forEach((block, index) => markerLines.set(block.startLine, index));
-
-  const lines = content.split("\n");
-  for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
-    const line = lines[lineIndex];
-    const markerIndex = markerLines.get(lineIndex);
-    if (markerIndex !== undefined) {
-      const marker = createLineMarker();
-      markers[markerIndex] = marker;
-      measure.appendChild(marker);
-    }
-    measure.appendChild(document.createTextNode(line));
-    if (lineIndex < lines.length - 1) measure.appendChild(document.createTextNode("\n"));
-
-    if ((lineIndex + 1) % MIRROR_BUILD_YIELD_INTERVAL === 0) {
+  let previous = 0;
+  for (const position of positions) {
+    measure.appendChild(document.createTextNode(content.slice(previous, position)));
+    const marker = createLineMarker();
+    measure.appendChild(marker);
+    markers.push(marker);
+    previous = position;
+    if (markers.length % MIRROR_BUILD_YIELD_INTERVAL === 0) {
       await yieldToPendingWork();
       if (signal?.aborted) return [];
     }
   }
-
+  measure.appendChild(document.createTextNode(content.slice(previous)));
   if (signal?.aborted) return [];
 
   document.body.appendChild(measure);
@@ -375,39 +251,4 @@ export function interpolateScrollOffset(map: ScrollSyncMap, scrollTop: number): 
   if (sourceRange <= 0) return target[high];
   const progress = (position - source[low]) / sourceRange;
   return target[low] + (target[high] - target[low]) * progress;
-}
-
-/**
- * Add data-block-index attributes to block-level children
- * of the MarkdownPreview root element (.font-body).
- * Indices match the non-empty block indices from parseBlocks.
- */
-export function tagPreviewBlocks(container: HTMLElement): void {
-  const root = container.querySelector<HTMLElement>(".font-body");
-  if (!root) return;
-  let index = 0;
-  for (const child of root.children) {
-    if (child instanceof HTMLElement) {
-      child.setAttribute("data-block-index", String(index++));
-    }
-  }
-}
-
-/** Measure tagged preview blocks in the scroll container's coordinate space. */
-export function measurePreviewBlockOffsets(container: HTMLElement): number[] {
-  const containerRect = container.getBoundingClientRect();
-  const elements = container.querySelectorAll<HTMLElement>("[data-block-index]");
-  const offsets: number[] = [];
-
-  for (const element of elements) {
-    const index = Number.parseInt(element.dataset.blockIndex ?? "", 10);
-    if (!Number.isFinite(index)) continue;
-    const elementRect = element.getBoundingClientRect();
-    offsets[index] = Math.max(
-      0,
-      container.scrollTop + elementRect.top - containerRect.top - container.clientTop,
-    );
-  }
-
-  return offsets;
 }

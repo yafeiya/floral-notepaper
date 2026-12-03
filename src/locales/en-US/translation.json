@@ -181,6 +181,7 @@
     }
   },
   "imageFolder": {
+    "width": "Image width",
     "label": "Image folder",
     "choose": "Choose an image folder for this document…",
     "reset": "Restore default",

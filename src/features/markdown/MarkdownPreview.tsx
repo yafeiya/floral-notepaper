@@ -1,3 +1,4 @@
+import { PreviewFigure } from "../images/PreviewFigure";
 import {
   createContext,
   useContext,
@@ -409,16 +410,18 @@ export function MarkdownPreview({
       ),
       img: ({ src, alt, node: _node, ...props }) => {
         const request = documentImageRequest(src, documentImages);
-        if (request) return <DocumentImage key={JSON.stringify(request)} request={request} libraryDir={imageBaseDir} alt={alt ?? ""} loading={eagerImages ? "eager" : "lazy"} className="w-[50%] rounded my-2 mx-auto block" {...props} />;
-        const resolvedSrc = resolveMarkdownImageSrc(src, imageBaseDir, convertFileSrc);
+        const imageProps = {
+          ...props,
+          alt: alt ?? "",
+          loading: eagerImages ? "eager" as const : "lazy" as const,
+          className: "block w-full h-auto rounded",
+        };
         return (
-          <img
-            src={resolvedSrc}
-            alt={alt ?? ""}
-            loading={eagerImages ? "eager" : "lazy"}
-            className="w-[50%] rounded my-2 mx-auto block"
-            {...props}
-          />
+          <PreviewFigure documentId={documentImages?.id} src={src} caption={alt} editable={!eagerImages}>
+            {request
+              ? <DocumentImage key={JSON.stringify(request)} request={request} libraryDir={imageBaseDir} {...imageProps} />
+              : <img src={resolveMarkdownImageSrc(src, imageBaseDir, convertFileSrc)} {...imageProps} />}
+          </PreviewFigure>
         );
       },
     }),

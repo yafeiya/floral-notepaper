@@ -931,3 +931,40 @@ input::placeholder {
 :root[data-theme="dark"] .markdown-alert-caution .markdown-alert-title {
   color: #e87462;
 }
+.preview-figure {
+  display: block;
+  position: relative;
+  max-width: 100%;
+  margin: .75em auto;
+  break-inside: avoid;
+}
+.preview-figure-caption {
+  display: block;
+  margin-top: .35em;
+  text-align: center;
+  font-size: .88em;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.preview-figure-size {
+  position: absolute;
+  top: .3em;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: .4em;
+  padding: .15em .5em;
+  border-radius: .4em;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 12px;
+  opacity: 0;
+  pointer-events: none;
+}
+.preview-figure-size [data-width]::after { content: attr(data-width); }
+.preview-figure-size input { width: 6em; accent-color: var(--color-bamboo); }
+.preview-figure:hover .preview-figure-size,
+.preview-figure:focus-within .preview-figure-size { opacity: 1; pointer-events: auto; }
+@media (hover: none) { .preview-figure-size { opacity: 1; pointer-events: auto; } }
+@media print { .preview-figure-size { display: none; } }

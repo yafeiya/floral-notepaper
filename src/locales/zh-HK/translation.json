@@ -181,6 +181,7 @@
     }
   },
   "imageFolder": {
+    "width": "圖片寬度",
     "label": "圖片資料夾",
     "choose": "選擇此文件的圖片資料夾…",
     "reset": "還原預設",

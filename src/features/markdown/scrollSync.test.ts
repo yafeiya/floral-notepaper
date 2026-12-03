@@ -1,11 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import {
-  createScrollSyncMap,
-  interpolateScrollOffset,
-  measureBlockOffsets,
-  measurePreviewBlockOffsets,
-  tagPreviewBlocks,
-} from "./scrollSync";
+import { createScrollSyncMap, interpolateScrollOffset, measureBlockOffsets } from "./scrollSync";
 
 class FakeTextNode {
   constructor(public readonly textContent: string) {}
@@ -216,116 +210,19 @@ describe("scroll sync helpers", () => {
     expect(interpolateScrollOffset(map, 55_555)).toBe(111_110);
   });
 
-  test("tags preview block children with sequential block indices", () => {
+  test("measures the exact offsets supplied by the rendered source locations", async () => {
     installFakeDom();
-    const container = new FakeHTMLElement("section");
-    const root = new FakeHTMLElement("article");
-    root.className = "font-body";
-    const heading = new FakeHTMLElement("h1");
-    const paragraph = new FakeHTMLElement("p");
-    const list = new FakeHTMLElement("ul");
-
-    container.appendChild(root);
-    root.appendChild(heading);
-    root.appendChild(paragraph);
-    root.appendChild(list);
-
-    tagPreviewBlocks(container as unknown as HTMLElement);
-
-    expect(heading.getAttribute("data-block-index")).toBe("0");
-    expect(paragraph.getAttribute("data-block-index")).toBe("1");
-    expect(list.getAttribute("data-block-index")).toBe("2");
-  });
-
-  test("measures preview blocks in the scroll container coordinate space", () => {
-    const elements = [
-      {
-        dataset: { blockIndex: "0" },
-        getBoundingClientRect: () => ({ top: 120 }),
-      },
-      {
-        dataset: { blockIndex: "1" },
-        getBoundingClientRect: () => ({ top: 180 }),
-      },
-    ];
-    const container = {
-      scrollTop: 30,
-      clientTop: 2,
-      getBoundingClientRect: () => ({ top: 100 }),
-      querySelectorAll: () => elements,
-    } as unknown as HTMLElement;
-
-    expect(measurePreviewBlockOffsets(container)).toEqual([48, 108]);
-  });
-
-  test("measures representative markdown blocks from their source line starts", async () => {
-    installFakeDom();
-    const source = new FakeHTMLElement("textarea") as unknown as HTMLTextAreaElement;
-    const content = [
-      "# Title",
-      "",
-      "Paragraph line",
-      "wrapped second",
-      "",
-      "- first",
-      "- second",
-      "",
-      "```ts",
-      "const value = 1;",
-      "```",
-    ].join("\n");
-
-    await expect(measureBlockOffsets(content, source)).resolves.toEqual([0, 36, 90, 144]);
-  });
-
-  test("skips standalone markdown link reference definitions before visible blocks", async () => {
-    installFakeDom();
-    const source = new FakeHTMLElement("textarea") as unknown as HTMLTextAreaElement;
-    const content = [
-      "# Title",
-      "",
-      '[docs]: https://example.com/docs "Documentation"',
-      "[api]: /api",
-      "",
-      "Paragraph with a [docs] link.",
-      "",
-      "- first",
-      "- second",
-    ].join("\n");
-
-    await expect(measureBlockOffsets(content, source)).resolves.toEqual([0, 90, 126]);
-  });
-
-  test("keeps paragraph reference-shaped lines in the visible paragraph block", async () => {
-    installFakeDom();
-    const source = new FakeHTMLElement("textarea") as unknown as HTMLTextAreaElement;
-    const content = [
-      "# Title",
-      "",
-      "Paragraph start",
-      "[visible]: https://example.com/visible",
-      "Paragraph end",
-      "",
-      "## Next",
-    ].join("\n");
-
-    await expect(measureBlockOffsets(content, source)).resolves.toEqual([0, 36, 108]);
-  });
-
-  test("keeps list reference-shaped lines in the visible list block", async () => {
-    installFakeDom();
-    const source = new FakeHTMLElement("textarea") as unknown as HTMLTextAreaElement;
-    const content = [
-      "# Title",
-      "",
-      "- first",
-      "[visible-list]: https://example.com/list",
-      "- second",
-      "",
-      "## Next",
-    ].join("\n");
-
-    await expect(measureBlockOffsets(content, source)).resolves.toEqual([0, 36, 108]);
+    const content = "# Title\n\n[unused]: /x\n\n- item\n- next\n\n### 3.5";
+    const positions = ["# Title", "- item", "- next", "### 3.5"].map((text) =>
+      content.indexOf(text),
+    );
+    await expect(
+      measureBlockOffsets(
+        content,
+        new FakeHTMLElement("textarea") as unknown as HTMLTextAreaElement,
+        positions,
+      ),
+    ).resolves.toEqual([0, 72, 90, 126]);
   });
 
   test("cleans up its hidden mirror and returns no offsets when already aborted", async () => {
@@ -336,6 +233,7 @@ describe("scroll sync helpers", () => {
     const offsets = await measureBlockOffsets(
       "# Title\n\nParagraph",
       new FakeHTMLElement("textarea") as unknown as HTMLTextAreaElement,
+      [0, 9],
       controller.signal,
     );
 
@@ -353,6 +251,7 @@ describe("scroll sync helpers", () => {
     const offsets = await measureBlockOffsets(
       "# One\n\n# Two\n\n# Three\n\n# Four",
       new FakeHTMLElement("textarea") as unknown as HTMLTextAreaElement,
+      [0, 7, 14, 23],
       controller.signal,
     );
 
@@ -370,6 +269,7 @@ describe("scroll sync helpers", () => {
     const offsets = await measureBlockOffsets(
       content,
       new FakeHTMLElement("textarea") as unknown as HTMLTextAreaElement,
+      Array.from(content.matchAll(/^(?:#|Paragraph)/gm), (match) => match.index!),
       controller.signal,
     );
 
@@ -382,13 +282,14 @@ describe("scroll sync helpers", () => {
   test("yields during huge mirror construction so async aborts can cancel before attachment", async () => {
     const fakeDocument = installFakeDom();
     const controller = new AbortController();
-    const content = Array.from({ length: 300 }, (_, index) => `# Heading ${index}`).join("\n\n");
+    const content = Array.from({ length: 600 }, (_, index) => `# Heading ${index}`).join("\n\n");
 
     setTimeout(() => controller.abort(), 0);
 
     const offsets = await measureBlockOffsets(
       content,
       new FakeHTMLElement("textarea") as unknown as HTMLTextAreaElement,
+      Array.from(content.matchAll(/^(?:#|Paragraph)/gm), (match) => match.index!),
       controller.signal,
     );
 
@@ -407,6 +308,7 @@ describe("scroll sync helpers", () => {
     const offsets = await measureBlockOffsets(
       content,
       new FakeHTMLElement("textarea") as unknown as HTMLTextAreaElement,
+      Array.from(content.matchAll(/^(?:#|Paragraph)/gm), (match) => match.index!),
     );
 
     expect(offsets).toHaveLength(240);

@@ -20,6 +20,7 @@
 | Word 导出和 Mermaid | 右键导出 DOCX，保留标题、列表、表格和链接，将图片和图表嵌入文档。公式与原始 HTML 在 Word 中以源码呈现。预览可渲染 Mermaid 代码块。 [#415](https://github.com/Achilng/floral-notepaper/pull/415) |
 | 文档大纲 | 在编辑、分栏和预览模式按标题跳转。大纲标出当前章节，支持折叠、调宽和跨视图位置记忆。 [#430](https://github.com/Achilng/floral-notepaper/pull/430) [#415](https://github.com/Achilng/floral-notepaper/pull/415) |
 | Markdown 排版与高亮 | 预览保留换行和段间空行。支持 `==高亮==` 及工具栏标记，数字范围如 `3~5` 保留单波浪号。 [#385](https://github.com/Achilng/floral-notepaper/pull/385) [#408](https://github.com/Achilng/floral-notepaper/pull/408) [#349](https://github.com/Achilng/floral-notepaper/pull/349) |
+| 分栏同步与配图 | 双向滚动按 Markdown 源码位置对齐。图片下方显示方括号中的图注，悬停或用 Tab 聚焦图片滑块，可单独调整该图占栏宽的比例（10%–100%）。设置按文档和图片保存在本机，Windows PDF 沿用图注和宽度。 |
 | 每篇笔记的图片文件夹 | 导入或直接打开 Markdown 时，`figures/a.png` 默认指向原文档旁的图片。在文档上方点「图片文件夹」，可为该文档选中实际的 `figures` 文件夹或恢复默认。预览、Windows PDF 和 DOCX 共用设置。自定义目录保存在本机。 |
 | 本地链接 | 点击预览中的链接可打开本地 Markdown 或文本文件，也可按标题跳转到库内笔记。切换前会保存当前编辑。 [#417](https://github.com/Achilng/floral-notepaper/pull/417) |
 | 字号快捷键 | 可用 Ctrl 或 Command 配合加减键调整字号，主编辑器与小窗、磁贴分别保存设置。 [#326](https://github.com/Achilng/floral-notepaper/pull/326) |

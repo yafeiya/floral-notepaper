@@ -28,9 +28,11 @@ export const MarkdownPreviewPane = memo(function MarkdownPreviewPane({
       <div
         ref={scrollRef}
         onScroll={onScroll}
-        className={`min-w-0 flex-1 overflow-y-auto px-6 pb-6 ${split ? "pt-1" : "pt-3"}`}
+        className={`min-w-0 flex-1 overflow-y-auto [overflow-anchor:none] px-6 pb-6 ${split ? "pt-1" : "pt-3"}`}
       >
-        <MarkdownPreviewLazy {...preview} />
+        <div>
+          <MarkdownPreviewLazy {...preview} />
+        </div>
       </div>
     </div>
   );

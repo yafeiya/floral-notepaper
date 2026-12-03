@@ -1,3 +1,4 @@
+import type { PreviewStructure } from "../features/markdown/outline";
 import {
   useCallback,
   useDeferredValue,
@@ -31,8 +32,6 @@ import {
   createScrollSyncMap,
   interpolateScrollOffset,
   measureBlockOffsets,
-  measurePreviewBlockOffsets,
-  tagPreviewBlocks,
   type ScrollSyncMap,
 } from "../features/markdown/scrollSync";
 import {
@@ -462,6 +461,8 @@ export function MainWindow({
   const contentRef = useRef<HTMLTextAreaElement>(null);
   const windowLabelRef = useRef("main");
   const previewScrollRef = useRef<HTMLDivElement>(null);
+  const measuredStructure = useRef<PreviewStructure | null>(null);
+  const lastScrollSide = useRef<"editor" | "preview">("editor");
   const scrollMaps = useRef<{
     editorToPreview: ScrollSyncMap;
     previewToEditor: ScrollSyncMap;
@@ -2113,6 +2114,19 @@ export function MainWindow({
 
   const scrollSyncEnabled = settingsConfig?.splitScrollSync ?? true;
 
+  const releaseScrollSourceAfterPaint = useCallback(
+    (source: "editor" | "preview" | "navigation") => {
+      cancelAnimationFrame(scrollReleaseRafRef.current);
+      scrollReleaseRafRef.current = requestAnimationFrame(() => {
+        scrollReleaseRafRef.current = requestAnimationFrame(() => {
+          if (scrollSource.current === source) scrollSource.current = null;
+          scrollReleaseRafRef.current = 0;
+        });
+      });
+    },
+    [],
+  );
+
   const scheduleScrollMeasurement = useCallback(
     (delayMs: number) => {
       if (viewMode !== "split" || !scrollSyncEnabled) return;
@@ -2130,11 +2144,16 @@ export function MainWindow({
         const preview = previewScrollRef.current;
         if (!textarea || !preview) return;
 
-        const editorOffsets = await measureBlockOffsets(content, textarea, controller.signal);
-        if (controller.signal.aborted) return;
-
-        tagPreviewBlocks(preview);
-        const previewOffsets = measurePreviewBlockOffsets(preview);
+        const structure = measuredStructure.current;
+        if (!structure || structure.source !== textarea.value) return;
+        const locations = structure.locations.filter(({element}) => preview.contains(element));
+        if (!locations.length) return;
+        const editorOffsets = await measureBlockOffsets(
+          structure.source, textarea, locations.map(location => location.offset), controller.signal
+        );
+        if (controller.signal.aborted || measuredStructure.current !== structure) return;
+        const origin = preview.getBoundingClientRect().top + preview.clientTop - preview.scrollTop;
+        const previewOffsets = locations.map(({element}) => element.getBoundingClientRect().top - origin);
         const editorMaxScroll = Math.max(0, textarea.scrollHeight - textarea.clientHeight);
         const previewMaxScroll = Math.max(0, preview.scrollHeight - preview.clientHeight);
         scrollMaps.current = {
@@ -2151,6 +2170,16 @@ export function MainWindow({
             editorMaxScroll,
           ),
         };
+        if (scrollSource.current !== "navigation") {
+          const side = lastScrollSide.current;
+          scrollSource.current = side;
+          if (side === "editor") {
+            preview.scrollTop = interpolateScrollOffset(scrollMaps.current.editorToPreview, textarea.scrollTop);
+          } else {
+            textarea.scrollTop = interpolateScrollOffset(scrollMaps.current.previewToEditor, preview.scrollTop);
+          }
+          releaseScrollSourceAfterPaint(side);
+        }
       };
 
       const runAfterLayout = () => {
@@ -2165,7 +2194,7 @@ export function MainWindow({
         runAfterLayout();
       }
     },
-    [cancelScrollMeasurement, content, scrollSyncEnabled, viewMode],
+    [cancelScrollMeasurement, releaseScrollSourceAfterPaint, scrollSyncEnabled, viewMode],
   );
 
   // 切换笔记时通过 rAF 测量（不阻塞首帧渲染），编辑时 debounce 避免频繁重排
@@ -2178,6 +2207,7 @@ export function MainWindow({
     }
 
     const isNoteSwitch = prevSelectedIdRef.current !== selectedId;
+    if (isNoteSwitch) lastScrollSide.current = "editor";
     prevSelectedIdRef.current = selectedId;
     scheduleScrollMeasurement(isNoteSwitch ? 0 : 250);
 
@@ -2204,7 +2234,7 @@ export function MainWindow({
     if (splitContainerRef.current) observedElements.push(splitContainerRef.current);
     if (contentRef.current) observedElements.push(contentRef.current);
     if (previewScrollRef.current) observedElements.push(previewScrollRef.current);
-    const previewContent = previewScrollRef.current?.querySelector<HTMLElement>(".font-body");
+    const previewContent = previewScrollRef.current?.firstElementChild;
     if (previewContent) observedElements.push(previewContent);
 
     if (typeof ResizeObserver === "undefined") {
@@ -2229,19 +2259,6 @@ export function MainWindow({
       previewScrollRef.current.scrollTop = 0;
     }
   }, [selectedId]);
-
-  const releaseScrollSourceAfterPaint = useCallback(
-    (source: "editor" | "preview" | "navigation") => {
-      cancelAnimationFrame(scrollReleaseRafRef.current);
-      scrollReleaseRafRef.current = requestAnimationFrame(() => {
-        scrollReleaseRafRef.current = requestAnimationFrame(() => {
-          if (scrollSource.current === source) scrollSource.current = null;
-          scrollReleaseRafRef.current = 0;
-        });
-      });
-    },
-    [],
-  );
 
   const suppressScrollSync = useCallback(() => {
     cancelScheduledScrollSync();
@@ -2269,6 +2286,14 @@ export function MainWindow({
     previewRef: previewScrollRef,
     suppressScrollSync,
   });
+  const handlePreviewStructure = useCallback((structure: PreviewStructure) => {
+    measuredStructure.current = structure;
+    receivePreviewStructure(structure);
+    scheduleScrollMeasurement(0);
+  }, [receivePreviewStructure, scheduleScrollMeasurement]);
+  useEffect(() => {
+    if (viewMode === "edit") measuredStructure.current = null;
+  }, [viewMode]);
   const outlineId = useId();
   const outlineLabel = t("markdown.outline");
   const changeViewMode = (nextMode: ViewMode) => {
@@ -2300,6 +2325,7 @@ export function MainWindow({
 
   const handleEditorScroll = useCallback(() => {
     if (scrollSource.current === "preview" || scrollSource.current === "navigation") return;
+    lastScrollSide.current = "editor";
     trackEditorScroll();
     if (viewMode !== "split" || !scrollSyncEnabled || !scrollMaps.current) return;
 
@@ -2311,6 +2337,7 @@ export function MainWindow({
 
   const handlePreviewScroll = useCallback(() => {
     if (scrollSource.current === "editor" || scrollSource.current === "navigation") return;
+    lastScrollSide.current = "preview";
     trackPreviewScroll();
     if (viewMode !== "split" || !scrollSyncEnabled || !scrollMaps.current) return;
 
@@ -3518,7 +3545,7 @@ export function MainWindow({
                         renderHtml={settingsConfig?.renderHtmlMarkdown ?? false}
                         imageBaseDir={imageBaseDir ?? undefined}
                         documentImages={docImages}
-                        onStructureChange={receivePreviewStructure}
+                        onStructureChange={handlePreviewStructure}
                         showOutline={viewMode === "preview" && !outlineOpen}
                         onOpenFileLink={handleOpenFileLink}
                       />

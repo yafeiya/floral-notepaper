@@ -20,6 +20,7 @@
 | Word 匯出與 Mermaid | 右鍵匯出 DOCX，保留標題、清單、表格及連結，將圖片及圖表嵌入文件。公式與原始 HTML 在 Word 中以原始碼呈現。預覽可繪製 Mermaid 程式碼區塊。 [#415](https://github.com/Achilng/floral-notepaper/pull/415) |
 | 文件大綱 | 在編輯、分欄和預覽模式按標題跳轉。大綱標示目前章節，支援摺疊、調整寬度及跨檢視記憶位置。 [#430](https://github.com/Achilng/floral-notepaper/pull/430) [#415](https://github.com/Achilng/floral-notepaper/pull/415) |
 | Markdown 排版與標記 | 預覽保留換行及段落之間的空行。支援 `==標記==` 及工具列標記，數字範圍如 `3~5` 保留單波浪號。 [#385](https://github.com/Achilng/floral-notepaper/pull/385) [#408](https://github.com/Achilng/floral-notepaper/pull/408) [#349](https://github.com/Achilng/floral-notepaper/pull/349) |
+| 分欄同步與配圖 | 雙向捲動依 Markdown 原始碼位置對齊。圖片下方顯示方括號中的圖說，使用圖片上的滑桿可調整該圖佔欄寬的比例（10%–100%）。設定按文件和圖片儲存在本機，Windows PDF 沿用圖說和寬度。 |
 | 每篇筆記的圖片資料夾 | 匯入或直接開啟 Markdown 時，`figures/a.png` 預設指向原文件旁的圖片。在文件上方選「圖片資料夾」可指定實際的 `figures` 資料夾或還原預設。預覽、Windows PDF 及 DOCX 共用設定。自訂路徑儲存在本機。 |
 | 本機連結 | 點擊預覽中的連結可開啟本機 Markdown 或文字檔，也可按標題跳轉至庫內筆記。切換前會儲存目前編輯。 [#417](https://github.com/Achilng/floral-notepaper/pull/417) |
 | 字級快捷鍵 | 可用 Ctrl 或 Command 配合加減鍵調整字級，主編輯器與小窗、磁貼分別儲存設定。 [#326](https://github.com/Achilng/floral-notepaper/pull/326) |
