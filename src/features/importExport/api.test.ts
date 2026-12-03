@@ -119,7 +119,7 @@ describe("importExport api", () => {
       filters: [{ name: "Word Document", extensions: ["docx"] }],
     });
     expect(invoke).toHaveBeenNthCalledWith(1, "notes_get", { id: "note-1" });
-    expect(markdownToDocx).toHaveBeenCalledWith("# 最新内容", "读书笔记", "D:/notes");
+    expect(markdownToDocx).toHaveBeenCalledWith("# 最新内容", "读书笔记", "D:/notes", expect.objectContaining({id:"note-1"}));
     expect(invoke).toHaveBeenNthCalledWith(2, "notes_export_docx", bytes, {
       headers: { "x-export-path": encodeURIComponent(path) },
     });

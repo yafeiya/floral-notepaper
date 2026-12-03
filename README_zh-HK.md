@@ -10,7 +10,7 @@
 
 ## 與官方主分支的差異
 
-對照官方主分支 [`8b624e0`](https://github.com/Achilng/floral-notepaper/commit/8b624e0b1dc38ea66d0fcea83fd4e3117d63d8c3) 及本版程式 [`82dcaad`](https://github.com/yafeiya/floral-notepaper/commit/82dcaad)。表中的 PR 指向相應社群貢獻。 [完整程式碼差異](https://github.com/yafeiya/floral-notepaper/compare/8b624e0b1dc38ea66d0fcea83fd4e3117d63d8c3...82dcaadc287ff64ef090f972f9f02929f0463aa7)
+對照官方主分支 [`8b624e0`](https://github.com/Achilng/floral-notepaper/commit/8b624e0b1dc38ea66d0fcea83fd4e3117d63d8c3) 及本維護分支。表中的 PR 指向相應社群貢獻。 [完整程式碼差異](https://github.com/yafeiya/floral-notepaper/compare/8b624e0b1dc38ea66d0fcea83fd4e3117d63d8c3...main)
 
 | 功能 | 使用方式 |
 | --- | --- |
@@ -20,6 +20,7 @@
 | Word 匯出與 Mermaid | 右鍵匯出 DOCX，保留標題、清單、表格及連結，將圖片及圖表嵌入文件。公式與原始 HTML 在 Word 中以原始碼呈現。預覽可繪製 Mermaid 程式碼區塊。 [#415](https://github.com/Achilng/floral-notepaper/pull/415) |
 | 文件大綱 | 在編輯、分欄和預覽模式按標題跳轉。大綱標示目前章節，支援摺疊、調整寬度及跨檢視記憶位置。 [#430](https://github.com/Achilng/floral-notepaper/pull/430) [#415](https://github.com/Achilng/floral-notepaper/pull/415) |
 | Markdown 排版與標記 | 預覽保留換行及段落之間的空行。支援 `==標記==` 及工具列標記，數字範圍如 `3~5` 保留單波浪號。 [#385](https://github.com/Achilng/floral-notepaper/pull/385) [#408](https://github.com/Achilng/floral-notepaper/pull/408) [#349](https://github.com/Achilng/floral-notepaper/pull/349) |
+| 每篇筆記的圖片資料夾 | 匯入或直接開啟 Markdown 時，`figures/a.png` 預設指向原文件旁的圖片。在文件上方選「圖片資料夾」可指定實際的 `figures` 資料夾或還原預設。預覽、Windows PDF 及 DOCX 共用設定。自訂路徑儲存在本機。 |
 | 本機連結 | 點擊預覽中的連結可開啟本機 Markdown 或文字檔，也可按標題跳轉至庫內筆記。切換前會儲存目前編輯。 [#417](https://github.com/Achilng/floral-notepaper/pull/417) |
 | 字級快捷鍵 | 可用 Ctrl 或 Command 配合加減鍵調整字級，主編輯器與小窗、磁貼分別儲存設定。 [#326](https://github.com/Achilng/floral-notepaper/pull/326) |
 | 桌面磁貼和小窗 | 支援顯示 Markdown 圖片、切換視窗層級（置頂、預設、置底），並可設定磁貼開機恢復及記憶位置。 [#387](https://github.com/Achilng/floral-notepaper/pull/387) [#423](https://github.com/Achilng/floral-notepaper/pull/423) |

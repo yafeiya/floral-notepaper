@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 pub mod desktop;
+mod document_images;
 pub mod json_io;
 pub mod locales;
 pub mod services;
@@ -580,6 +581,7 @@ pub fn run() {
             images_save,
             images_save_from_path,
             images_get_base_dir,
+            document_images::images_resolve_document,
             images_clean_unused,
             config_get,
             copy_background_image,

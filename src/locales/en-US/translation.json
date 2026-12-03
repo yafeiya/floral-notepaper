@@ -180,6 +180,12 @@
       "settings": "Settings"
     }
   },
+  "imageFolder": {
+    "label": "Image folder",
+    "choose": "Choose an image folder for this document…",
+    "reset": "Restore default",
+    "default": "Use the notebook image directory"
+  },
   "noteMenu": {
     "pin": "Move to top",
     "delete": "Delete Note",

@@ -31,6 +31,7 @@ export function metadataFromNote(note: Note): NoteMetadata {
     id: note.id,
     title: note.title,
     fileName: note.fileName,
+    imageSourceDir: note.imageSourceDir,
     category: note.category,
     createdAt: note.createdAt,
     updatedAt: note.updatedAt,

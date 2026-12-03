@@ -2,6 +2,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 
+import type { DocumentImages } from "../images/documentFolder";
+
 interface PrintPreviewOptions {
   content: string;
   pageSize: string;
@@ -9,6 +11,7 @@ interface PrintPreviewOptions {
   fontSize: number;
   renderHtml: boolean;
   imageBaseDir?: string;
+  documentImages?: DocumentImages;
 }
 
 async function waitForImages(host: HTMLElement): Promise<void> {
@@ -35,7 +38,7 @@ async function waitForImages(host: HTMLElement): Promise<void> {
 }
 
 export function waitForDiagrams(host: HTMLElement): Promise<void> {
-  const pending = () => host.querySelector("[data-mermaid-pending]");
+  const pending = () => host.querySelector("[data-mermaid-pending],[data-image-pending]");
   if (!pending()) return Promise.resolve();
   return new Promise((resolve, reject) => {
     const observer = new MutationObserver(() => {
@@ -45,11 +48,11 @@ export function waitForDiagrams(host: HTMLElement): Promise<void> {
       resolve();
     });
     observer.observe(host, {
-      attributes: true, attributeFilter: ["data-mermaid-pending"], childList: true, subtree: true,
+      attributes: true, attributeFilter: ["data-mermaid-pending","data-image-pending"], childList: true, subtree: true,
     });
     const timeout = window.setTimeout(() => {
       observer.disconnect();
-      reject(new Error("Mermaid rendering timed out"));
+      reject(new Error("Timed out waiting for images or Mermaid diagrams"));
     }, 60000);
   });
 }
@@ -84,11 +87,15 @@ export async function printPreviewPdf(path: string, options: PrintPreviewOptions
           fontSize={options.fontSize}
           renderHtml={options.renderHtml}
           imageBaseDir={options.imageBaseDir}
+          documentImages={options.documentImages}
           eagerImages
         />,
       );
     });
-    await Promise.all([waitForImages(host), waitForDiagrams(host)]);
+    await waitForDiagrams(host);
+    await waitForImages(host);
+    const missing = Array.from(host.querySelectorAll<HTMLImageElement>("img[data-document-image]")).find(img => !img.naturalWidth);
+    if (missing) throw new Error("Image unavailable: " + missing.dataset.documentImage);
     await document.fonts.ready;
     fitDisplayMathToPage(host);
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));

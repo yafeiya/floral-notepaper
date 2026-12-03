@@ -180,6 +180,12 @@
       "settings": "設定"
     }
   },
+  "imageFolder": {
+    "label": "圖片資料夾",
+    "choose": "選擇此文件的圖片資料夾…",
+    "reset": "還原預設",
+    "default": "使用花箋圖片目錄"
+  },
   "noteMenu": {
     "pin": "置頂",
     "delete": "刪除筆記",

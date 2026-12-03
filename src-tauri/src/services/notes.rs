@@ -123,6 +123,8 @@ pub struct NoteMetadata {
     pub id: String,
     pub title: String,
     pub file_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_source_dir: Option<PathBuf>,
     #[serde(default)]
     pub category: String,
     pub created_at: DateTime<Utc>,
@@ -137,6 +139,8 @@ pub struct Note {
     pub id: String,
     pub title: String,
     pub file_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_source_dir: Option<PathBuf>,
     #[serde(default)]
     pub category: String,
     pub created_at: DateTime<Utc>,
@@ -802,6 +806,7 @@ impl NoteStore {
             self.note_path_in_category(&metadata.file_name, &metadata.category),
         )?;
         Ok(Note {
+            image_source_dir: metadata.image_source_dir,
             id: metadata.id,
             title: metadata.title,
             file_name: metadata.file_name,
@@ -814,6 +819,14 @@ impl NoteStore {
     }
 
     pub fn create_note(&self, request: SaveNoteRequest) -> Result<Note, AppError> {
+        self.create_note_with_source(request, None)
+    }
+
+    fn create_note_with_source(
+        &self,
+        request: SaveNoteRequest,
+        image_source_dir: Option<PathBuf>,
+    ) -> Result<Note, AppError> {
         self.ensure_storage()?;
         let id = Uuid::new_v4().to_string();
         let now = Utc::now();
@@ -825,6 +838,7 @@ impl NoteStore {
             fs::create_dir_all(parent)?;
         }
         let metadata = NoteMetadata {
+            image_source_dir: image_source_dir.clone(),
             id: id.clone(),
             title: request.title,
             file_name: file_name.clone(),
@@ -841,6 +855,7 @@ impl NoteStore {
         self.save_metadata(&metadata_file)?;
 
         Ok(Note {
+            image_source_dir,
             id,
             title: metadata.title,
             file_name,
@@ -885,6 +900,7 @@ impl NoteStore {
         note.preview = preview(&request.content);
 
         let result = Note {
+            image_source_dir: note.image_source_dir.clone(),
             id: note.id.clone(),
             title: note.title.clone(),
             file_name: note.file_name.clone(),
@@ -1009,11 +1025,14 @@ impl NoteStore {
 
         let content = fs::read_to_string(path)?;
         let title = imported_markdown_title(path, &content);
-        self.create_note(SaveNoteRequest {
-            title,
-            content,
-            category: category.to_string(),
-        })
+        self.create_note_with_source(
+            SaveNoteRequest {
+                title,
+                content,
+                category: category.to_string(),
+            },
+            path.parent().map(Path::to_path_buf),
+        )
     }
 
     pub fn export_markdown_file(&self, id: &str, path: &Path) -> Result<(), AppError> {
@@ -1502,6 +1521,7 @@ impl NoteStore {
                 .unwrap_or_else(|_| Utc::now());
 
             notes.push(NoteMetadata {
+                image_source_dir: None,
                 id,
                 title,
                 file_name,
@@ -2510,6 +2530,14 @@ mod tests {
         assert_eq!(
             store
                 .read_note(&imported.id)
+                .unwrap()
+                .image_source_dir
+                .as_deref(),
+            source_path.parent()
+        );
+        assert_eq!(
+            store
+                .read_note(&imported.id)
                 .expect("read imported")
                 .content,
             source_content
@@ -2531,6 +2559,14 @@ mod tests {
 
         assert_eq!(imported.title, "会议记录");
         assert_eq!(imported.content, source_content);
+        assert_eq!(
+            store
+                .read_note(&imported.id)
+                .unwrap()
+                .image_source_dir
+                .as_deref(),
+            source_path.parent()
+        );
     }
 
     #[test]

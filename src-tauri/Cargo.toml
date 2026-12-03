@@ -45,6 +45,7 @@ typst-pdf = "0.15"
 fontdb = "0.23"
 percent-encoding = "2"
 tempfile = "3"
+dunce = "1"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

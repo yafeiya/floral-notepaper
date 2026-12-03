@@ -3,6 +3,7 @@ import type { MouseEvent } from "react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { createNote, getErrorMessage, getNote, listNotes, updateNote } from "../features/notes/api";
+import { useDocumentImages } from "../features/images/documentFolder";
 import { useImagePaste } from "../features/images/useImagePaste";
 import { useImageBaseDir } from "../features/images/useImageBaseDir";
 import { reportInstallPreparation } from "../features/update/api";
@@ -451,6 +452,7 @@ export function NotePad({
   );
 
   const imageBaseDir = useImageBaseDir();
+  const docImages = useDocumentImages(editingNoteId, notes.find(n => n.id === editingNoteId)?.imageSourceDir);
 
   const ensureNoteSaved = useCallback(async (): Promise<string | null> => {
     if (editingNoteId) return editingNoteId;
@@ -892,6 +894,7 @@ export function NotePad({
           fontSize={surfaceFontSize}
           renderMarkdown={tileRenderMarkdown}
           imageBaseDir={imageBaseDir ?? undefined}
+          documentImages={docImages}
           width="100%"
           className="h-full cursor-default"
           data-surface-mode={surfaceMode}

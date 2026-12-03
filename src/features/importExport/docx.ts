@@ -21,8 +21,8 @@ import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import type { Root, RootContent, PhrasingContent, Definition } from "mdast";
-import { convertFileSrc } from "@tauri-apps/api/core";
-import { resolveMarkdownImageSrc } from "../markdown/imageSrc";
+import { exportImageSrc } from "../images/documentImageSrc";
+import type { DocumentImages } from "../images/documentFolder";
 import { renderMermaid } from "../markdown/mermaid";
 
 type RunStyle = Pick<IRunOptions, "bold" | "italics" | "strike" | "font" | "color">;
@@ -70,6 +70,7 @@ export async function markdownToDocx(
   content: string,
   title: string,
   imageBaseDir?: string,
+  documentImages?: DocumentImages,
 ): Promise<Uint8Array> {
   const tree = unified().use(remarkParse).use(remarkGfm).use(remarkMath).parse(content) as Root;
   const definitions = new Map<string, Definition>();
@@ -124,7 +125,7 @@ export async function markdownToDocx(
           if (url)
             runs.push(
               await imageRun(
-                resolveMarkdownImageSrc(url, imageBaseDir, convertFileSrc),
+                await exportImageSrc(url, imageBaseDir, documentImages),
                 node.alt ?? "",
               ),
             );

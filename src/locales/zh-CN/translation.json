@@ -180,6 +180,12 @@
       "settings": "设置"
     }
   },
+  "imageFolder": {
+    "label": "图片文件夹",
+    "choose": "选择此文档的图片文件夹…",
+    "reset": "恢复默认",
+    "default": "使用花笺图片目录"
+  },
   "noteMenu": {
     "pin": "置顶",
     "delete": "删除笔记",

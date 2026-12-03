@@ -1,5 +1,6 @@
 import { t, type TFunction } from "i18next";
 import { invoke } from "@tauri-apps/api/core";
+import { documentImages } from "../images/documentFolder";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import type { Note } from "../notes/types";
 
@@ -82,7 +83,7 @@ export async function exportDocxNote(
     import("./docx"),
     invoke<Note>("notes_get", { id: note.id }),
   ]);
-  const bytes = await markdownToDocx(savedNote.content, savedNote.title, imageBaseDir);
+  const bytes = await markdownToDocx(savedNote.content, savedNote.title, imageBaseDir, documentImages(note.id, savedNote.imageSourceDir));
   await invoke("notes_export_docx", bytes, {
     headers: { "x-export-path": encodeURIComponent(path) },
   });

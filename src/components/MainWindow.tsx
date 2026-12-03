@@ -93,6 +93,8 @@ import {
 } from "../features/notes/api";
 import { cleanUnusedImages, saveImageFromPath } from "../features/images/api";
 import { useImagePaste, insertTextAtCursor } from "../features/images/useImagePaste";
+import { ImageFolderMenu } from "../features/images/ImageFolderMenu";
+import { useDocumentImages, documentImages } from "../features/images/documentFolder";
 import { useImageBaseDir } from "../features/images/useImageBaseDir";
 import type { ExternalFile, Note, NoteMetadata } from "../features/notes/types";
 import {
@@ -511,6 +513,7 @@ export function MainWindow({
   );
   const updateStatusHydratedRef = useRef(false);
 
+  const docImages = useDocumentImages(selectedId, selectedExternalFile ? selectedExternalFile.filePath.replace(/[^/\\]+$/, "") : selectedNote?.imageSourceDir);
   const isExternal = selectedExternalFile !== null;
   const isExternalRef = useRef(isExternal);
   isExternalRef.current = isExternal;
@@ -1829,6 +1832,7 @@ export function MainWindow({
                 fontSize: settingsConfig?.exportFontSize ?? 14,
                 renderHtml: settingsConfig?.renderHtmlMarkdown ?? false,
                 imageBaseDir: imageBaseDir ?? undefined,
+                documentImages: documentImages(note.id, note.imageSourceDir),
               })
           : undefined,
       );
@@ -3182,6 +3186,7 @@ export function MainWindow({
                   </svg>
                 </button>
 
+                {docImages && <ImageFolderMenu key={docImages.id} doc={docImages} onError={showToast} />}
                 <button
                   type="button"
                   role="switch"
@@ -3512,6 +3517,7 @@ export function MainWindow({
                         fontSize={settingsConfig?.fontSize ?? 14}
                         renderHtml={settingsConfig?.renderHtmlMarkdown ?? false}
                         imageBaseDir={imageBaseDir ?? undefined}
+                        documentImages={docImages}
                         onStructureChange={receivePreviewStructure}
                         showOutline={viewMode === "preview" && !outlineOpen}
                         onOpenFileLink={handleOpenFileLink}

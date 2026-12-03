@@ -18,6 +18,9 @@ import type { Components, ExtraProps } from "react-markdown";
 import "katex/dist/katex.min.css";
 import rehypeHighlight from "./rehypeHighlight";
 import rehypeTaskLists from "./rehypeTaskLists";
+import type { DocumentImages } from "../images/documentFolder";
+import { documentImageRequest } from "../images/documentImageSrc";
+import { DocumentImage } from "../images/DocumentImage";
 import { resolveMarkdownImageSrc } from "./imageSrc";
 import { htmlPlugins, remarkPlugins } from "./markdownPlugins";
 import {
@@ -92,6 +95,7 @@ interface MarkdownPreviewProps {
   fontSize?: number;
   renderHtml?: boolean;
   imageBaseDir?: string;
+  documentImages?: DocumentImages;
   eagerImages?: boolean;
   showOutline?: boolean;
   onContentChange?: (content: string) => void;
@@ -334,6 +338,7 @@ export function MarkdownPreview({
   fontSize = 14,
   renderHtml = false,
   imageBaseDir,
+  documentImages,
   eagerImages = false,
   showOutline = false,
   onContentChange,
@@ -402,7 +407,9 @@ export function MarkdownPreview({
           {children}
         </a>
       ),
-      img: ({ src, alt, ...props }) => {
+      img: ({ src, alt, node: _node, ...props }) => {
+        const request = documentImageRequest(src, documentImages);
+        if (request) return <DocumentImage key={JSON.stringify(request)} request={request} libraryDir={imageBaseDir} alt={alt ?? ""} loading={eagerImages ? "eager" : "lazy"} className="w-[50%] rounded my-2 mx-auto block" {...props} />;
         const resolvedSrc = resolveMarkdownImageSrc(src, imageBaseDir, convertFileSrc);
         return (
           <img
@@ -415,7 +422,7 @@ export function MarkdownPreview({
         );
       },
     }),
-    [imageBaseDir, eagerImages, onOpenFileLink],
+    [imageBaseDir, documentImages, eagerImages, onOpenFileLink],
   );
   return (
     <TaskListContext.Provider

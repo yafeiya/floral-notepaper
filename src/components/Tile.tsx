@@ -18,6 +18,7 @@ export interface TileProps extends Omit<
   fontSize?: number;
   renderMarkdown?: boolean;
   imageBaseDir?: string;
+  documentImages?: import("../features/images/documentFolder").DocumentImages;
   onContentChange?: (content: string) => void;
 }
 
@@ -79,6 +80,7 @@ export function Tile({
   fontSize = 14,
   renderMarkdown = false,
   imageBaseDir,
+  documentImages,
   onContentChange,
   className = "",
   style,
@@ -131,6 +133,7 @@ export function Tile({
                 fontSize={fontSize}
                 renderHtml={false}
                 imageBaseDir={imageBaseDir}
+                documentImages={documentImages}
                 onContentChange={onContentChange}
               />
             </div>
