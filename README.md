@@ -6,7 +6,19 @@
 
 花笺是一款基于 Tauri 2、React 和 Rust 的本地 Markdown 笔记工具。原项目由 Achilng 发起，本仓库由 yafeiya 维护，整合了社区贡献的功能。 [上游项目](https://github.com/Achilng/floral-notepaper)
 
-**[下载 Windows x64 安装程序](https://github.com/yafeiya/floral-notepaper/releases/latest)** · [全部发行版](https://github.com/yafeiya/floral-notepaper/releases)
+**[下载 Windows x64 安装程序 · 1.2.0-r3](https://github.com/yafeiya/floral-notepaper/releases/download/yafeiya-1.2.0-r3/floral-notepaper-a150a78-x64-setup.exe)** · [发行说明](https://github.com/yafeiya/floral-notepaper/releases/tag/yafeiya-1.2.0-r3) · [全部发行版](https://github.com/yafeiya/floral-notepaper/releases)
+
+## 在分栏中预览带图的 Markdown
+
+如果 `报告.md` 与 `figures` 文件夹放在同一目录，可以直接打开或导入 `报告.md`，并在正文中这样引用图片。
+
+```markdown
+![图2-1 稳态球谐降阶与分页策略](figures/b1_compare_DSC08012.png)
+```
+
+1. 如果这篇笔记已经导入，或图片后来换了位置，打开笔记，点击顶部「图片文件夹」，选中实际存放 PNG 的文件夹。原有链接可以继续使用。
+2. 切换到「分栏」，在设置中开启「分栏同步滚动」。滚动任一侧，另一侧会跟随到相应的源码段落。
+3. 图片下方会显示“图2-1 稳态球谐降阶与分页策略”。将鼠标移到图片上，拖动滑块调整宽度，也可用 Tab 聚焦滑块后按方向键微调。Windows PDF 导出会使用该宽度和图注。
 
 ## 相对官方主分支的变化
 

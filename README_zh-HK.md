@@ -6,7 +6,19 @@
 
 花箋是基於 Tauri 2、React 及 Rust 的本機 Markdown 筆記工具。原項目由 Achilng 發起，本倉庫由 yafeiya 維護，整合了社群貢獻的功能。 [上游項目](https://github.com/Achilng/floral-notepaper)
 
-**[下載 Windows x64 安裝程式](https://github.com/yafeiya/floral-notepaper/releases/latest)** · [全部發行版](https://github.com/yafeiya/floral-notepaper/releases)
+**[下載 Windows x64 安裝程式 · 1.2.0-r3](https://github.com/yafeiya/floral-notepaper/releases/download/yafeiya-1.2.0-r3/floral-notepaper-a150a78-x64-setup.exe)** · [發行說明](https://github.com/yafeiya/floral-notepaper/releases/tag/yafeiya-1.2.0-r3) · [全部發行版](https://github.com/yafeiya/floral-notepaper/releases)
+
+## 以分欄模式預覽含圖的 Markdown
+
+如果 `報告.md` 和 `figures` 資料夾位於同一目錄，直接開啟或匯入 `報告.md`，即可在內文引用圖片。
+
+```markdown
+![圖2-1 穩態球諧降階與分頁策略](figures/b1_compare_DSC08012.png)
+```
+
+1. 如果筆記已經匯入，或圖片後來移到其他位置，開啟筆記，點選頂部「圖片資料夾」，選取實際存放 PNG 的資料夾。原有連結可以繼續使用。
+2. 切換到「分欄」，在設定中開啟「分欄同步捲動」。捲動其中一側，另一側會跟隨至對應的原始碼段落。
+3. 圖片下方會顯示「圖2-1 穩態球諧降階與分頁策略」。將滑鼠移到圖片上並拖動滑桿調整寬度，也可按 Tab 聚焦滑桿，再用方向鍵微調。Windows PDF 匯出會沿用該寬度及圖說。
 
 ## 與官方主分支的差異
 

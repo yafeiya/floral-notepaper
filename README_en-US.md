@@ -6,7 +6,19 @@
 
 Floral Notepaper is a local Markdown notebook built with Tauri 2, React and Rust. Achilng started the original project. This fork is maintained by yafeiya and integrates contributions from the upstream community. [Upstream project](https://github.com/Achilng/floral-notepaper)
 
-**[Download the Windows x64 installer](https://github.com/yafeiya/floral-notepaper/releases/latest)** · [All releases](https://github.com/yafeiya/floral-notepaper/releases)
+**[Download the Windows x64 installer · 1.2.0-r3](https://github.com/yafeiya/floral-notepaper/releases/download/yafeiya-1.2.0-r3/floral-notepaper-a150a78-x64-setup.exe)** · [Release notes](https://github.com/yafeiya/floral-notepaper/releases/tag/yafeiya-1.2.0-r3) · [All releases](https://github.com/yafeiya/floral-notepaper/releases)
+
+## Preview a Markdown document with figures in Split view
+
+Place `report.md` next to the `figures` folder, then open or import the document. Reference the image with a relative path.
+
+```markdown
+![Figure 2-1. Steady-state spherical harmonic reduction and paging strategy](figures/b1_compare_DSC08012.png)
+```
+
+1. If the note was imported earlier or its images have moved, open the note, click **Image folder** above the editor and select the folder containing the PNG. The original link still works.
+2. Switch to **Split** and enable **Split view scroll sync** in Settings. Scroll either pane to bring the corresponding Markdown passage into view in the other.
+3. The bracketed description appears below the image as its caption. Hover over the image and drag the slider to resize it, or focus the slider with Tab and use the arrow keys. Windows PDF export uses the selected width and caption.
 
 ## Changes from upstream main
 
