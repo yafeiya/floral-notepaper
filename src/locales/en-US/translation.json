@@ -188,7 +188,9 @@
     "default": "Use the notebook image directory"
   },
   "noteMenu": {
-    "pin": "Move to top",
+    "pinnedSection": "Pinned",
+    "unpin": "Unpin",
+    "pin": "Pin",
     "delete": "Delete Note",
     "export": "Export Markdown",
     "exportPDF": "Export PDF",

@@ -6,7 +6,7 @@
 
 Floral Notepaper is a local Markdown notebook built with Tauri 2, React and Rust. Achilng started the original project. This fork is maintained by yafeiya and integrates contributions from the upstream community. [Upstream project](https://github.com/Achilng/floral-notepaper)
 
-**[Download the Windows x64 installer · 1.2.0-r3](https://github.com/yafeiya/floral-notepaper/releases/download/yafeiya-1.2.0-r3/floral-notepaper-a150a78-x64-setup.exe)** · [Release notes](https://github.com/yafeiya/floral-notepaper/releases/tag/yafeiya-1.2.0-r3) · [All releases](https://github.com/yafeiya/floral-notepaper/releases)
+**[Download the Windows x64 installer · 1.2.0-r4](https://github.com/yafeiya/floral-notepaper/releases/download/yafeiya-1.2.0-r4/floral-notepaper-1.2.0-r4-x64-setup.exe)** · [Release notes](https://github.com/yafeiya/floral-notepaper/releases/tag/yafeiya-1.2.0-r4) · [All releases](https://github.com/yafeiya/floral-notepaper/releases)
 
 ## Preview a Markdown document with figures in Split view
 
@@ -26,7 +26,7 @@ This table compares upstream [`8b624e0`](https://github.com/Achilng/floral-notep
 
 | Feature | How it works |
 | --- | --- |
-| Sidebar order | Hold for about 0.3 seconds to reorder folders or notes within a group. **Move to top** places a note directly below the folders. You can drag it down again. The order is saved per library on this device.  |
+| Sidebar pins and ordering | **Pin** places a note in the dedicated **Pinned** section below the folders. New notes appear immediately below it, newest first by creation time. Editing an older note keeps its position. Hold to reorder within a group, or choose **Unpin** to return the note to its folder or the ordinary list. |
 | Full-text search | Search note bodies and see matches in result snippets. In the active note, click **Next** or press Enter to visit each occurrence and wrap back to the first.  |
 | PDF export and bookmarks | Export a PDF from the note menu. On Windows, WebView2 prints the rendered preview, including math, images and Mermaid diagrams. Headings become nested PDF bookmarks. Paper size, font and font size are configurable. [#341](https://github.com/Achilng/floral-notepaper/pull/341) |
 | Word export and Mermaid | Export DOCX with headings, lists, tables, links and embedded images and diagrams. Math and raw HTML are exported as source text. Mermaid fences render in the preview. [#415](https://github.com/Achilng/floral-notepaper/pull/415) |

@@ -6,7 +6,7 @@
 
 花笺是一款基于 Tauri 2、React 和 Rust 的本地 Markdown 笔记工具。原项目由 Achilng 发起，本仓库由 yafeiya 维护，整合了社区贡献的功能。 [上游项目](https://github.com/Achilng/floral-notepaper)
 
-**[下载 Windows x64 安装程序 · 1.2.0-r3](https://github.com/yafeiya/floral-notepaper/releases/download/yafeiya-1.2.0-r3/floral-notepaper-a150a78-x64-setup.exe)** · [发行说明](https://github.com/yafeiya/floral-notepaper/releases/tag/yafeiya-1.2.0-r3) · [全部发行版](https://github.com/yafeiya/floral-notepaper/releases)
+**[下载 Windows x64 安装程序 · 1.2.0-r4](https://github.com/yafeiya/floral-notepaper/releases/download/yafeiya-1.2.0-r4/floral-notepaper-1.2.0-r4-x64-setup.exe)** · [发行说明](https://github.com/yafeiya/floral-notepaper/releases/tag/yafeiya-1.2.0-r4) · [全部发行版](https://github.com/yafeiya/floral-notepaper/releases)
 
 ## 在分栏中预览带图的 Markdown
 
@@ -26,7 +26,7 @@
 
 | 功能 | 使用方式 |
 | --- | --- |
-| 侧栏手动排序 | 长按约 0.3 秒，上下拖动分类标题或同组笔记。右键「置顶」把笔记移到所有分类下方的第一行，之后仍可拖回。顺序按本机笔记库保存。  |
+| 侧栏置顶与排序 | 右键「置顶」后，笔记进入分类下方的「已置顶」区域。新建笔记按创建时间倒序出现在置顶区下方，编辑旧笔记不会将它提前。长按可调整同组顺序，右键「取消置顶」可将笔记放回原分类或普通列表。 |
 | 全文搜索 | 搜索框可查找笔记正文，在结果摘要中标出命中词。在当前笔记中点「下一个」或按 Enter 可逐处定位，末尾回到第一处。  |
 | PDF 导出与书签 | 右键导出 PDF。Windows 使用 WebView2 打印 Markdown 预览，支持公式、图片和 Mermaid 图，按标题层级生成 PDF 阅读器侧栏书签。可设置纸张、字体和字号。 [#341](https://github.com/Achilng/floral-notepaper/pull/341) |
 | Word 导出和 Mermaid | 右键导出 DOCX，保留标题、列表、表格和链接，将图片和图表嵌入文档。公式与原始 HTML 在 Word 中以源码呈现。预览可渲染 Mermaid 代码块。 [#415](https://github.com/Achilng/floral-notepaper/pull/415) |

@@ -6,7 +6,7 @@
 
 花箋是基於 Tauri 2、React 及 Rust 的本機 Markdown 筆記工具。原項目由 Achilng 發起，本倉庫由 yafeiya 維護，整合了社群貢獻的功能。 [上游項目](https://github.com/Achilng/floral-notepaper)
 
-**[下載 Windows x64 安裝程式 · 1.2.0-r3](https://github.com/yafeiya/floral-notepaper/releases/download/yafeiya-1.2.0-r3/floral-notepaper-a150a78-x64-setup.exe)** · [發行說明](https://github.com/yafeiya/floral-notepaper/releases/tag/yafeiya-1.2.0-r3) · [全部發行版](https://github.com/yafeiya/floral-notepaper/releases)
+**[下載 Windows x64 安裝程式 · 1.2.0-r4](https://github.com/yafeiya/floral-notepaper/releases/download/yafeiya-1.2.0-r4/floral-notepaper-1.2.0-r4-x64-setup.exe)** · [發行說明](https://github.com/yafeiya/floral-notepaper/releases/tag/yafeiya-1.2.0-r4) · [全部發行版](https://github.com/yafeiya/floral-notepaper/releases)
 
 ## 以分欄模式預覽含圖的 Markdown
 
@@ -26,7 +26,7 @@
 
 | 功能 | 使用方式 |
 | --- | --- |
-| 側欄手動排序 | 長按約 0.3 秒，上下拖動分類標題或同組筆記。右鍵「置頂」可將筆記移到所有分類下方的第一行，之後仍可拖回。順序按本機筆記庫儲存。  |
+| 側欄置頂及排序 | 右鍵「置頂」會將筆記放入分類下方的「已置頂」區。新建筆記依建立時間由新至舊顯示於置頂區下方。編輯舊筆記會保留位置。長按可調整同組次序，右鍵「取消置頂」可將筆記放回原分類或一般清單。 |
 | 全文搜尋 | 搜尋框可搜尋筆記內文，並在結果摘要標示命中詞。在目前筆記點「下一個」或按 Enter 可逐處定位，末尾回到第一處。  |
 | PDF 匯出與書籤 | 右鍵匯出 PDF。Windows 使用 WebView2 列印 Markdown 預覽，支援公式、圖片及 Mermaid 圖，依標題層級產生 PDF 閱讀器側欄書籤。可設定紙張、字型和字級。 [#341](https://github.com/Achilng/floral-notepaper/pull/341) |
 | Word 匯出與 Mermaid | 右鍵匯出 DOCX，保留標題、清單、表格及連結，將圖片及圖表嵌入文件。公式與原始 HTML 在 Word 中以原始碼呈現。預覽可繪製 Mermaid 程式碼區塊。 [#415](https://github.com/Achilng/floral-notepaper/pull/415) |

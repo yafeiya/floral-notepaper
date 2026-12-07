@@ -188,6 +188,8 @@
     "default": "使用花笺图片目录"
   },
   "noteMenu": {
+    "pinnedSection": "已置顶",
+    "unpin": "取消置顶",
     "pin": "置顶",
     "delete": "删除笔记",
     "export": "导出 Markdown",

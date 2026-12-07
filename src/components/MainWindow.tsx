@@ -104,8 +104,7 @@ import {
   getDisplayTitle,
   metadataFromNote,
 } from "../features/notes/noteUtils";
-import type { CategoryGroup } from "../features/notes/noteUtils";
-import { placeItem, readSidebarOrder, sidebarGroups, type SidebarOrder } from "../features/notes/sidebarOrder";
+import { placeItem, readSidebarOrder, sidebarGroups, toggleNotePin, type SidebarOrder } from "../features/notes/sidebarOrder";
 import { useSidebarDrag } from "../features/notes/useSidebarDrag";
 import {
   getNoteContextMenuItems,
@@ -523,7 +522,8 @@ export function MainWindow({
     () => notes.find((note) => note.id === noteMenu?.noteId) ?? null,
     [noteMenu?.noteId, notes],
   );
-  const noteContextMenuItems = useMemo(() => getNoteContextMenuItems(t), [t]);
+  const menuNotePinned = !!noteMenuTarget && order.pinned.includes(noteMenuTarget.id);
+  const noteContextMenuItems = useMemo(() => getNoteContextMenuItems(t, menuNotePinned), [t, menuNotePinned]);
   const saveStateLabel = useMemo<Record<SaveState, string>>(
     () => ({
       idle: t("main.statusBar.saveState.idle", { defaultValue: "未选择" }),
@@ -748,8 +748,9 @@ export function MainWindow({
         const folders = fullGroups.map(g => g.category).filter(Boolean);
         return { ...previous, folders: placeItem(previous.folders, folders, source.id, target.id, after) };
       }
-      const siblings = fullGroups.find(g => g.category === source.group)?.notes.map(n => n.id) ?? [];
-      return { ...previous, notes: placeItem(previous.notes, siblings, source.id, target.id, after) };
+      const siblings = fullGroups.find(g => g.key === source.group)?.notes.map(n => n.id) ?? [];
+      const field = source.group === "pinned" ? "pinned" : source.group === "" ? "regular" : "notes";
+      return { ...previous, [field]: placeItem(previous[field], siblings, source.id, target.id, after) };
     });
   });
 
@@ -1432,10 +1433,24 @@ export function MainWindow({
     settingsConfig?.externalFileAutoSave,
   ]);
 
+  const newSidebarNote = useRef<string | null>(null);
+  useEffect(() => {
+    if (!newSidebarNote.current || newSidebarNote.current !== selectedId) return;
+    const card = sidebarListRef.current?.querySelector<HTMLElement>(
+      `[data-sidebar-id="${CSS.escape(newSidebarNote.current)}"]`
+    );
+    if (card) {
+      card.scrollIntoView({block:"nearest"});
+      newSidebarNote.current = null;
+    }
+  }, [selectedId, categoryGroups, sidebarListRef]);
+
   const handleNewNote = async () => {
     await saveCurrentNote();
     try {
-      const note = await createNote({ title: "", content: "", category: activeCategory });
+      const note = await createNote({ title: "", content: "", category: "" });
+      setSearchQuery("");
+      newSidebarNote.current = note.id;
       replaceNoteMetadata(note);
       applyNote(note);
     } catch (error) {
@@ -1763,8 +1778,12 @@ export function MainWindow({
     setDeleteConfirm(false);
     try {
       await deleteNote(noteId);
-      updateOrder(previous => previous.notes.includes(noteId) || previous.atRoot.includes(noteId)
-        ? { ...previous, notes: previous.notes.filter(id => id !== noteId), atRoot: previous.atRoot.filter(id => id !== noteId) } : previous);
+      updateOrder(previous => ({
+        ...previous,
+        notes: previous.notes.filter(id => id !== noteId),
+        regular: previous.regular.filter(id => id !== noteId),
+        pinned: previous.pinned.filter(id => id !== noteId),
+      }));
       const remaining = await refreshNotes();
       if (noteId === selectedId && remaining[0]) {
         await loadNote(remaining[0].id);
@@ -1848,12 +1867,7 @@ export function MainWindow({
 
     if (action === "pin") {
       setNoteMenuClosing(true);
-      const siblings = fullGroups.find(g => !g.category)?.notes.map(n => n.id) ?? [];
-      updateOrder(previous => ({
-        ...previous,
-        atRoot: note.category && !previous.atRoot.includes(note.id) ? [...previous.atRoot, note.id] : previous.atRoot,
-        notes: placeItem(previous.notes, siblings, note.id),
-      }));
+      updateOrder(previous => toggleNotePin(previous, note.id));
       return;
     }
 
@@ -1880,8 +1894,8 @@ export function MainWindow({
     setNoteMenuClosing(true);
     try {
       await moveNoteCategory(noteId, targetCategory);
-      updateOrder(previous => previous.atRoot.includes(noteId)
-        ? { ...previous, atRoot: previous.atRoot.filter(id => id !== noteId) } : previous);
+      updateOrder(previous => previous.pinned.includes(noteId)
+        ? { ...previous, pinned: previous.pinned.filter(id => id !== noteId) } : previous);
       await refreshNotes();
     } catch (error) {
       showToast(getErrorMessage(error));
@@ -2847,12 +2861,13 @@ export function MainWindow({
                     </>
                   )}
 
-                  {categoryGroups.map((group: CategoryGroup) => {
+                  {categoryGroups.map((group) => {
                     if (!group.category) {
                       return (
                         <div
-                          key="__uncategorized__"
-                          className={`rounded-lg transition-all duration-200 ${
+                          key={group.key}
+                          data-sidebar-section={group.key || "regular"}
+                          className={`rounded-lg transition-all duration-200 ${group.key === "pinned" ? "border-b border-bamboo/20 pb-2 mb-2" : ""} ${
                             dragOverCategory === "" ? "bg-bamboo/10 ring-1 ring-bamboo/20" : ""
                           }`}
                           onDragOver={(e) => {
@@ -2869,9 +2884,17 @@ export function MainWindow({
                             e.preventDefault();
                             setDragOverCategory(null);
                             const noteId = e.dataTransfer.getData("text/plain");
-                            if (noteId) void handleMoveNote(noteId, "");
+                            if (!noteId || !notes.some(n => n.id === noteId)) return;
+                            if (group.key === "pinned") {
+                              updateOrder(previous => previous.pinned.includes(noteId) ? previous : toggleNotePin(previous, noteId));
+                            } else {
+                              void handleMoveNote(noteId, "");
+                            }
                           }}
                         >
+                          {group.key === "pinned" && (
+                            <div className="px-3 pt-2 pb-1 text-xs font-medium text-bamboo">{t("noteMenu.pinnedSection")}</div>
+                          )}
                           {group.notes.map((note) => {
                             const isSelected = note.id === selectedId;
                             const isHovered = note.id === hoveredId;
@@ -2880,7 +2903,7 @@ export function MainWindow({
                                 key={note.id}
                                 data-sidebar-kind="note"
                                 data-sidebar-id={note.id}
-                                data-sidebar-group=""
+                                data-sidebar-group={group.key}
                                 draggable
                                 onDragStart={(e) => {
                                   e.dataTransfer.setData("text/plain", note.id);
@@ -2914,7 +2937,7 @@ export function MainWindow({
                                       : getDisplayTitle(note, t)}
                                   </span>
                                   <span className="text-[10px] text-ink-ghost font-mono tabular-nums shrink-0">
-                                    {formatShortDate(note.updatedAt)}
+                                    {formatShortDate(note.createdAt || note.updatedAt)}
                                   </span>
                                 </div>
                                 <p className="text-[11px] text-ink-ghost leading-relaxed line-clamp-2 group-hover:text-ink-faint transition-colors">
@@ -2922,7 +2945,7 @@ export function MainWindow({
                                 </p>
                                 <div className="flex items-center gap-2 mt-1">
                                   <span className="text-[10px] text-ink-ghost/60 font-mono tabular-nums">
-                                    {formatTime(note.updatedAt)}
+                                    {formatTime(note.createdAt || note.updatedAt)}
                                   </span>
                                   <span className="text-[10px] text-ink-ghost/40">·</span>
                                   <span className="text-[10px] text-ink-ghost/60 font-mono tabular-nums">
@@ -2942,7 +2965,7 @@ export function MainWindow({
                     const isCollapsed = !query && collapsedCategories.has(group.category);
 
                     return (
-                      <div key={group.category} className="px-2 mb-0.5">
+                      <div key={group.key} className="px-2 mb-0.5">
                         <div
                           data-sidebar-kind="folder"
                           data-sidebar-id={group.category}
@@ -3063,7 +3086,7 @@ export function MainWindow({
                                     key={note.id}
                                     data-sidebar-kind="note"
                                     data-sidebar-id={note.id}
-                                    data-sidebar-group={group.category}
+                                    data-sidebar-group={group.key}
                                     draggable
                                     onDragStart={(e) => {
                                       e.dataTransfer.setData("text/plain", note.id);
@@ -3099,7 +3122,7 @@ export function MainWindow({
                                           : getDisplayTitle(note, t)}
                                       </span>
                                       <span className="text-[10px] text-ink-ghost font-mono tabular-nums shrink-0">
-                                        {formatShortDate(note.updatedAt)}
+                                        {formatShortDate(note.createdAt || note.updatedAt)}
                                       </span>
                                     </div>
 
@@ -3109,7 +3132,7 @@ export function MainWindow({
 
                                     <div className="flex items-center gap-2 mt-1">
                                       <span className="text-[10px] text-ink-ghost/60 font-mono tabular-nums">
-                                        {formatTime(note.updatedAt)}
+                                        {formatTime(note.createdAt || note.updatedAt)}
                                       </span>
                                       <span className="text-[10px] text-ink-ghost/40">·</span>
                                       <span className="text-[10px] text-ink-ghost/60 font-mono tabular-nums">
